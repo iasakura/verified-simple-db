@@ -11,6 +11,8 @@
 //   - mu serializes the operations;
 //   - files are opened with O_SYNC, so a WriteAt returns after the data is on
 //     the device;
+//   - a file's directory is created when the file is first used (the model
+//     has no directories: a file name is just a name);
 //   - an operation that fails is retried forever instead of being reported,
 //     so the program never sees a failure (it may not return, which a safety
 //     model allows).
@@ -23,6 +25,7 @@ package disk
 import (
 	"io"
 	"os"
+	"path/filepath"
 	"sync"
 )
 
@@ -34,8 +37,8 @@ var (
 	files map[string]*os.File // the open files, by name; created on first use
 )
 
-// file returns the open file name, opening (and creating) it if needed. The
-// caller holds mu.
+// file returns the open file name, opening (and creating) it and its
+// directory if needed. The caller holds mu.
 func file(name string) *os.File {
 	if files == nil {
 		files = make(map[string]*os.File)
@@ -44,6 +47,9 @@ func file(name string) *os.File {
 		return f
 	}
 	for {
+		if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			continue
+		}
 		f, err := os.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_SYNC, 0o644)
 		if err == nil {
 			files[name] = f

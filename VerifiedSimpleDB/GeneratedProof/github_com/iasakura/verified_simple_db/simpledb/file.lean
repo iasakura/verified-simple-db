@@ -2,6 +2,9 @@
 module
 
 public import Perennial.Proof.ProofPrelude
+public import Perennial.GeneratedProof.encoding.binary
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.disk
+public import Perennial.GeneratedProof.sync
 public import Perennial.Golang.Theory
 public import VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.simpledb.file
 
@@ -15,6 +18,160 @@ namespace Perennial
 open Iris Iris.BI
 noncomputable section
 namespace github_com.iasakura.verified_simple_db.simpledb.file
+
+namespace BlockId
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.file.Assumptions]
+
+noncomputable instance BlockId_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.file.BlockId where
+  typedPointstoDef l v dq := iprop(
+    "Filename" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Filename" l) v.Filename' dq ∗
+    "Number" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Number" l) v.Number' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance BlockId_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.file.BlockId github_com.iasakura.verified_simple_db.simpledb.file.BlockId.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance BlockId_access_load_Filename (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.BlockId) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Filename" l) v.Filename' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Filename" l) v.Filename' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BlockId_access_store_Filename (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.BlockId) (Filename' : GoString) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Filename" l) v.Filename' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Filename" l) Filename' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with Filename' := Filename' } : github_com.iasakura.verified_simple_db.simpledb.file.BlockId) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BlockId_access_load_Number (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.BlockId) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Number" l) v.Number' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Number" l) v.Number' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BlockId_access_store_Number (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.BlockId) (Number' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Number" l) v.Number' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.BlockId go!"Number" l) Number' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with Number' := Number' } : github_com.iasakura.verified_simple_db.simpledb.file.BlockId) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end BlockId
+
+namespace FileMgr
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.file.Assumptions]
+
+noncomputable instance FileMgr_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.file.FileMgr where
+  typedPointstoDef l v dq := iprop(
+    "mu" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"mu" l) v.mu' dq ∗
+    "dir" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"dir" l) v.dir' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance FileMgr_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.file.FileMgr github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance FileMgr_access_load_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"mu" l) v.mu' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"mu" l) v.mu' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance FileMgr_access_store_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr) (mu' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"mu" l) v.mu' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"mu" l) mu' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with mu' := mu' } : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance FileMgr_access_load_dir (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"dir" l) v.dir' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"dir" l) v.dir' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance FileMgr_access_store_dir (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr) (dir' : GoString) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"dir" l) v.dir' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.FileMgr go!"dir" l) dir' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with dir' := dir' } : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end FileMgr
+
+namespace Page
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.file.Assumptions]
+
+noncomputable instance Page_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.file.Page where
+  typedPointstoDef l v dq := iprop(
+    "buf" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.Page go!"buf" l) v.buf' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance Page_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.file.Page github_com.iasakura.verified_simple_db.simpledb.file.Page.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance Page_access_load_buf (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.Page) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.Page go!"buf" l) v.buf' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.Page go!"buf" l) v.buf' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Page_access_store_buf (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.file.Page) (buf' : GoSlice) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.Page go!"buf" l) v.buf' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.file.Page go!"buf" l) buf' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with buf' := buf' } : github_com.iasakura.verified_simple_db.simpledb.file.Page) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end Page
 
 end github_com.iasakura.verified_simple_db.simpledb.file
 end

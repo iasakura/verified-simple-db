@@ -1,0 +1,7 @@
+# The block device's functions are primitives: trusted models in
+# VerifiedSimpleDB/TrustedCode/github_com/iasakura/verified_simple_db/simpledb/disk.lean.
+# Only the constant BlockSize is translated; the implementation (mu, files,
+# file) is not.
+translate = ["BlockSize"]
+imports = ["!*"]
+trusted = ["Read", "Write", "Size"]

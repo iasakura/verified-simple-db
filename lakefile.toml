@@ -1,0 +1,31 @@
+name = "verified-simple-db"
+defaultTargets = ["VerifiedSimpleDB"]
+
+# batteries and Qq first, at the versions Perennial pins: the first requirement
+# of a package name that lake meets wins, and iris-lean's own (v4.37.0-rc1)
+# would otherwise be picked.
+[[require]]
+name = "batteries"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+[[require]]
+name = "Qq"
+scope = "leanprover-community"
+rev = "v4.37.0"
+
+# Perennial's Lean development (the `lean` branch of mit-pdos/perennial).
+[[require]]
+name = "perennial"
+git = "https://github.com/mit-pdos/perennial"
+rev = "cef3bd01c74642b2c81fa10f18f745a33c6c42a6"
+
+# Translations of this repository's Go code (goose -lean-root
+# github.com/iasakura/verified-simple-db=VerifiedSimpleDB), their specs and proofs.
+[[lean_lib]]
+name = "VerifiedSimpleDB"
+# every module under VerifiedSimpleDB/, not only the import closure of the root
+globs = ["VerifiedSimpleDB.*"]
+
+[leanOptions]
+linter.unusedSectionVars = false

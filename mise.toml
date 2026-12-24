@@ -1,0 +1,7 @@
+# Perennial (lean branch) generates its translations with go1.26.11; goose
+# translates the standard library from this toolchain's GOROOT.
+[tools]
+go = "1.26.11"
+
+[env]
+GOTOOLCHAIN = "local"

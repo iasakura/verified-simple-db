@@ -1,19 +1,22 @@
 /-
 Trusted Go model of `github.com/iasakura/verified-simple-db/simpledb/disk` (namespace of
-the generated package; `simpledb/disk/disk.go`, configured by
-`VerifiedSimpleDB/Code/github_com/iasakura/verified_simple_db/simpledb/disk.toml`).
+the generated package), in terms of the disk extension of `VerifiedSimpleDB.Ext.Disk.Impl`
+(`diskExt`), for any program whose extensions include it. The header of that file says what
+the operations do and what is assumed about the real machine.
 
-**Placeholder.** The bodies are `opaque`: uninterpreted constants, about which
-nothing is claimed. They are to be replaced by models in terms of a disk
-extension of GooseLang (`VerifiedSimpleDB/Ext/Disk`, to be written, after
-Perennial's `GooseLang/Ext/Fs` and the trusted model of
-`crashfs/fsext`): a node's durable state is a map from file names to lists of
-blocks of `BlockSize` bytes; `Read`, `Write` and `Size` are each one atomic
-step that cannot fail; a written block is durable; a crash keeps the files.
+* `Read` and `Write` convert between the extension's strings and Go's byte slices, so
+  `Read` returns a new slice and `Write` reads `data` as the caller's memory gives it,
+  before the write takes effect.
+* The model is less defined than Go: `Read` of a block beyond the end of the file (zeros in
+  Go), `Write` leaving a gap (filled with zero blocks in Go) and `Write` of a slice that is
+  not one block (a panic in Go) have no step.
+* An operation that Go retries forever because of a persistent I/O error succeeds in the
+  model, which only needs to cover the executions in which the Go operation returns.
 -/
 module
 
 public import Perennial.Golang.Defn
+public import VerifiedSimpleDB.Ext.Disk.Impl
 
 @[expose] public section
 
@@ -22,18 +25,25 @@ set_option linter.iris.style.nameCheck false
 namespace Perennial
 
 namespace github_com.iasakura.verified_simple_db.simpledb.disk
-section code
+section disk
+variable [GooseExts] [GoGlobalContext]
 
-/-- `Read(name string, blk uint64) []byte`. Placeholder: an `opaque` body. -/
-opaque Read.impl [GooseExts] [GoGlobalContext] : val
+/-- Type: func(string, uint64) []byte -/
+def Read.impl : val :=
+  λ: "name" "blk",
+    Convert go.string (go.GoType.SliceType go.byte) (ExternalOp diskExt.name "Read" ("name", "blk"))
 
-/-- `Write(name string, blk uint64, data []byte)`. Placeholder: an `opaque` body. -/
-opaque Write.impl [GooseExts] [GoGlobalContext] : val
+/-- Type: func(string, uint64, []byte) -/
+def Write.impl : val :=
+  λ: "name" "blk" "data",
+    let: "s" := Convert (go.GoType.SliceType go.byte) go.string "data" in
+    ExternalOp diskExt.name "Write" ("name", "blk", "s")
 
-/-- `Size(name string) uint64`. Placeholder: an `opaque` body. -/
-opaque Size.impl [GooseExts] [GoGlobalContext] : val
+/-- Type: func(string) uint64 -/
+def Size.impl : val :=
+  λ: "name", ExternalOp diskExt.name "Size" "name"
 
-end code
+end disk
 end github_com.iasakura.verified_simple_db.simpledb.disk
 
 end Perennial

@@ -3,11 +3,13 @@
 // boundary of the verification: goose does not translate it, and its
 // functions are modelled in Lean by hand
 // (VerifiedSimpleDB/TrustedCode/github_com/iasakura/verified_simple_db/simpledb/disk.lean),
-// in terms of a disk extension of GooseLang (to be written).
+// in terms of a disk extension of GooseLang (VerifiedSimpleDB/Ext/Disk).
 //
-// The intended model: each operation is one atomic step that cannot fail, and
-// a written block is durable when Write returns (SimpleDB opens its files in
-// "rws" mode; here O_SYNC). The implementation provides that:
+// The model: a file is a list of blocks. Each operation is one atomic step that
+// cannot fail, and a written block is durable when Write returns (SimpleDB
+// opens its files in "rws" mode; here O_SYNC). Reading beyond the end of a file,
+// and writing further than the block after its last one, are not covered. The
+// implementation provides that:
 //   - mu serializes the operations;
 //   - files are opened with O_SYNC, so a WriteAt returns after the data is on
 //     the device;
@@ -31,6 +33,10 @@ import (
 
 // BlockSize is the size of a block in bytes.
 const BlockSize uint64 = 4096
+
+// maxBlocks is the most blocks a file can have: its size in bytes is at most
+// 2^63 - 1.
+const maxBlocks uint64 = (1<<63 - 1) / BlockSize
 
 var (
 	mu    sync.Mutex
@@ -58,6 +64,17 @@ func file(name string) *os.File {
 	}
 }
 
+// offset returns the offset in bytes of block blk. For a block no file can have
+// it is negative, which ReadAt and WriteAt always refuse, so that the operation
+// does not return; blk*BlockSize could wrap around to the offset of another
+// block.
+func offset(blk uint64) int64 {
+	if blk >= maxBlocks {
+		return -1
+	}
+	return int64(blk * BlockSize)
+}
+
 // Read returns the contents of block blk of the file name, a new slice of
 // BlockSize bytes. The bytes beyond the end of the file read as zero.
 func Read(name string, blk uint64) []byte {
@@ -66,7 +83,7 @@ func Read(name string, blk uint64) []byte {
 	f := file(name)
 	b := make([]byte, BlockSize)
 	for {
-		n, err := f.ReadAt(b, int64(blk*BlockSize))
+		n, err := f.ReadAt(b, offset(blk))
 		if err == nil || err == io.EOF {
 			clear(b[n:])
 			return b
@@ -85,7 +102,7 @@ func Write(name string, blk uint64, data []byte) {
 	defer mu.Unlock()
 	f := file(name)
 	for {
-		if _, err := f.WriteAt(data, int64(blk*BlockSize)); err == nil {
+		if _, err := f.WriteAt(data, offset(blk)); err == nil {
 			return
 		}
 	}

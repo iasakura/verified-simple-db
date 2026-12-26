@@ -32,7 +32,8 @@ iris-lean's.
 | `smoke/` | a minimal package checking the pipeline |
 | `VerifiedSimpleDB/Code/**` | **generated** by goose (and the goose configs, `<pkg>.toml`) |
 | `VerifiedSimpleDB/GeneratedProof/**` | **generated** by proofgen |
-| `VerifiedSimpleDB/TrustedCode/**` | hand-written models of the trusted functions (`disk`: placeholder `opaque`s) |
+| `VerifiedSimpleDB/TrustedCode/**` | hand-written models of the trusted functions (`disk`) |
+| `VerifiedSimpleDB/Ext/Disk/` | the disk as an extension of GooseLang: its trusted semantics (`Impl`), with what is assumed of the real disk, and the specs proved from it (`Specs`) |
 | `VerifiedSimpleDB/ManualProof/**` | proof support the generated proofs of a package with trusted code import |
 | `VerifiedSimpleDB/Proof/**` | hand-written specs and proofs |
 | `etc/goose.sh` | runs goose and proofgen |

@@ -5,6 +5,7 @@ the package's `isPkgInit`.
 module
 
 public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.disk
+public import VerifiedSimpleDB.Ext.Disk.Specs
 
 @[expose] public section
 

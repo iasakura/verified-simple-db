@@ -36,6 +36,8 @@ iris-lean's.
 | `VerifiedSimpleDB/ManualProof/**` | proof support the generated proofs of a package with trusted code import |
 | `VerifiedSimpleDB/Proof/**` | hand-written specs and proofs |
 | `etc/goose.sh` | runs goose and proofgen |
+| `etc/check-axioms.sh` | checks that our Lean modules use no `sorry` and no non-standard axiom |
+| `.github/workflows/ci.yml` | CI, see below |
 
 A Go package `github.com/iasakura/verified-simple-db/<p>` is translated to the
 module `VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.<p>` (namespace
@@ -75,7 +77,22 @@ variable [package_sem : <pkg>.Assumptions]
 
 and each package needs its `IsPkgInit` instance (`define_is_pkg_init`, see
 `smoke.lean`). Check that a theorem is fully proved with `#print axioms` (no
-`sorryAx`).
+`sorryAx`), or every declaration at once with `etc/check-axioms.sh`.
+
+## CI
+
+On every pull request and push to `main`, GitHub Actions runs two jobs:
+
+* **Go and goose translation**: `gofmt`, `go vet`, `go test -race`, and
+  `etc/goose.sh`, whose output must equal the committed files.
+* **Lean proofs**: `lake build`, then `etc/check-axioms.sh`.
+
+The Perennial modules we import are built from source (Perennial publishes no
+build cache) and kept in a GitHub Actions cache. They are rebuilt when
+`lean-toolchain` or `lake-manifest.json` changes; when a proof imports another
+Perennial module, only what is missing is built. `main` cannot read a cache made
+by a pull request, so the first run on `main` after such a change builds them
+once more.
 
 ## Perennial documentation
 

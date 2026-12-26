@@ -4,11 +4,14 @@ The results of the proofs of `github.com/iasakura/verified-simple-db/simpledb/fi
 applied to its callees' results, in dependency order.
 
 Written by hand, in the form of Perennial's `etc/gen-link.py` (which reads the specs of
-`Perennial/Spec` only, so it cannot link a package of this repository).
+`Perennial/Spec` only, so it cannot link a package of this repository). It takes the
+proofs of `encoding/binary` it needs one by one: that package's own `Link` also imports the
+proofs of `math` and `strconv`, which take long to build.
 -/
 module
 
-public import Perennial.Proof.encoding.binary.Link
+public import Perennial.Proof.encoding.binary.bigEndian__PutUint64
+public import Perennial.Proof.encoding.binary.bigEndian__Uint64
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.MaxLength
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPage
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPageFromBytes
@@ -46,10 +49,10 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_contents : 
   github_com.iasakura.verified_simple_db.simpledb.file.Page.contents.wp_proof
 
 theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetInt : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetInt.spec (GF := GF) (hG := hG) :=
-  github_com.iasakura.verified_simple_db.simpledb.file.Page.GetInt.wp_proof encoding.binary.bigEndian.wp_Uint64
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.GetInt.wp_proof encoding.binary.bigEndian.Uint64.wp_proof
 
 theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetInt : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetInt.spec (GF := GF) (hG := hG) :=
-  github_com.iasakura.verified_simple_db.simpledb.file.Page.SetInt.wp_proof encoding.binary.bigEndian.wp_PutUint64
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.SetInt.wp_proof encoding.binary.bigEndian.PutUint64.wp_proof
 
 theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetBytes : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetBytes.spec (GF := GF) (hG := hG) :=
   github_com.iasakura.verified_simple_db.simpledb.file.Page.GetBytes.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetInt

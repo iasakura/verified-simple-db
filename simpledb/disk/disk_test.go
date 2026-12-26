@@ -35,3 +35,21 @@ func TestWriteNotOneBlockPanics(t *testing.T) {
 	}()
 	Write(t.TempDir()+"/f", 0, []byte{1})
 }
+
+func TestOffset(t *testing.T) {
+	for _, c := range []struct {
+		blk  uint64
+		want int64
+	}{
+		{0, 0},
+		{3, 3 * int64(BlockSize)},
+		{maxBlocks - 1, 1<<63 - 1 - 8191},
+		{maxBlocks, -1},
+		{1 << 52, -1}, // blk*BlockSize wraps around to 0
+		{1<<64 - 1, -1},
+	} {
+		if got := offset(c.blk); got != c.want {
+			t.Errorf("offset(%d) = %d, want %d", c.blk, got, c.want)
+		}
+	}
+}

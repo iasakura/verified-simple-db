@@ -24,6 +24,8 @@ namespace github_com.iasakura.verified_simple_db.simpledb.disk
 @[reducible] noncomputable def BlockSize [GooseExts] [GoGlobalContext] : val :=
   #(W64 4096)
 
+opaque maxBlocks [GooseExts] [GoGlobalContext] : val
+
 noncomputable def mu [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/iasakura/verified-simple-db/simpledb/disk.mu"
 
@@ -32,6 +34,9 @@ noncomputable def files [GooseExts] [GoGlobalContext] : GoString :=
 
 noncomputable def file [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/iasakura/verified-simple-db/simpledb/disk.file"
+
+noncomputable def offset [GooseExts] [GoGlobalContext] : GoString :=
+  go!"github.com/iasakura/verified-simple-db/simpledb/disk.offset"
 
 noncomputable def Read [GooseExts] [GoGlobalContext] : GoString :=
   go!"github.com/iasakura/verified-simple-db/simpledb/disk.Read"

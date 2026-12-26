@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash # with -o pipefail
+
+jobs:
+  go:
+    name: Go and goose translation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # go1.26.11, from mise.toml
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+
+      - name: gofmt
+        run: |
+          unformatted=$(git ls-files '*.go' | xargs mise exec -- gofmt -l)
+          [ -z "$unformatted" ] || { echo "not gofmt-ed:"; echo "$unformatted"; exit 1; }
+
+      - name: go vet
+        run: mise exec -- go vet ./...
+
+      - name: go test
+        run: mise exec -- go test -race ./...
+
+      # goose is built from the Perennial revision of lake-manifest.json, where
+      # lake would put it (this job has no Lean).
+      - name: Fetch Perennial
+        run: |
+          perennial() { jq -er ".packages[] | select(.name == \"perennial\").$1" lake-manifest.json; }
+          url=$(perennial url)
+          rev=$(perennial rev)
+          dir=.lake/packages/perennial
+          git init -q "$dir"
+          git -C "$dir" fetch -q --depth 1 "$url" "$rev"
+          git -C "$dir" checkout -q FETCH_HEAD
+
+      - name: The generated Lean files are up to date
+        run: |
+          etc/goose.sh
+          if [ -n "$(git status --porcelain -- VerifiedSimpleDB)" ]; then
+            git status --short -- VerifiedSimpleDB
+            git diff -- VerifiedSimpleDB
+            echo "::error::run etc/goose.sh and commit the result"
+            exit 1
+          fi
+
+  lean:
+    name: Lean proofs
+    runs-on: ubuntu-24.04
+    # without a cache, the dependencies are built from source
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Perennial modules we import. The cache below holds them and what
+      # they import, so its key has a hash of this list.
+      - name: List the imported Perennial modules
+        id: deps
+        run: |
+          modules=$(grep -rhoE '^(public )?(meta )?import +(all +)?Perennial[^ ]*' VerifiedSimpleDB VerifiedSimpleDB.lean |
+            sed -E 's/^.*import +(all +)?//' | sort -u | tr '\n' ' ')
+          echo "$modules"
+          echo "modules=$modules" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum <<< "$modules" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the built dependencies
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/packages
+          key: lake-packages-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ steps.deps.outputs.hash }}
+          restore-keys: |
+            lake-packages-${{ runner.os }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+
+      - name: Install elan
+        uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          auto-config: false
+          use-github-cache: false
+          use-mathlib-cache: false
+
+      - name: Build the dependencies
+        env:
+          MODULES: ${{ steps.deps.outputs.modules }}
+        run: lake build --log-level=error $MODULES
+
+      # Before our own modules are built, so that a proof that fails does not
+      # cost the next run the dependencies.
+      - name: Save the built dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lake/packages
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Build VerifiedSimpleDB
+        run: lake build
+
+      - name: No sorry and no non-standard axioms
+        run: etc/check-axioms.sh

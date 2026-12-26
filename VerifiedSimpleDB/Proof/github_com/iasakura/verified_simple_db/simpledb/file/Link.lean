@@ -1,0 +1,68 @@
+/-
+The results of the proofs of `github.com/iasakura/verified-simple-db/simpledb/file`: every
+`<F>.wp_proof` of `VerifiedSimpleDB/Proof/github_com/iasakura/verified_simple_db/simpledb/file/`
+applied to its callees' results, in dependency order.
+
+Written by hand, in the form of Perennial's `etc/gen-link.py` (which reads the specs of
+`Perennial/Spec` only, so it cannot link a package of this repository).
+-/
+module
+
+public import Perennial.Proof.encoding.binary.Link
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.MaxLength
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPage
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPageFromBytes
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetBytes
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetInt
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetString
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__SetBytes
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__SetInt
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__SetString
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__contents
+
+@[expose] public section
+
+namespace Perennial
+
+open Iris Iris.BI Iris.ProgramLogic Iris.Std OFE Iris.ProofMode
+
+section link
+variable [GooseExts] [GooseSemantics] [GooseInterp]
+variable [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.file.Assumptions]
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.wp_MaxLength : github_com.iasakura.verified_simple_db.simpledb.file.MaxLength.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.MaxLength.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.wp_NewPage : github_com.iasakura.verified_simple_db.simpledb.file.NewPage.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.NewPage.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.wp_NewPageFromBytes : github_com.iasakura.verified_simple_db.simpledb.file.NewPageFromBytes.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.NewPageFromBytes.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_contents : github_com.iasakura.verified_simple_db.simpledb.file.Page.contents.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.contents.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetInt : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetInt.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.GetInt.wp_proof encoding.binary.bigEndian.wp_Uint64
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetInt : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetInt.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.SetInt.wp_proof encoding.binary.bigEndian.wp_PutUint64
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetBytes : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetBytes.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.GetBytes.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetInt
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetBytes : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetBytes.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.SetBytes.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetInt
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetString : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetString.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.GetString.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetBytes
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetString : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetString.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.SetString.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetBytes
+
+end link
+
+end Perennial

@@ -36,7 +36,7 @@ abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.spec : 
       (App (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Read")) (Val #blk))
         (Val #p)) @@ ∅
     <<{ filePath dir blk.Filename' d↦{q} bs }>>
-    {{ RET #(); ownPage p b }}
+    {{ RET #(); ownPage p b ∗ ⌜b.length = diskBlockSize⌝ }}
 
 end spec
 

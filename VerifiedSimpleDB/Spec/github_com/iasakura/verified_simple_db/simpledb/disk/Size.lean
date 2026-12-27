@@ -29,7 +29,7 @@ abbrev github_com.iasakura.verified_simple_db.simpledb.disk.Size.spec : Prop :=
   ∀ (f : GoString),
     <<{ ∀∀ (q : DFrac) (bs : List (List w8)), (f d↦{q} bs : IProp GF) }>>
       (App (Val (@! Size)) (Val #f)) @@ ∅
-    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length⌝ ∗ f d↦{q} bs }>>
+    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length ∧ bs.length ≤ diskMaxBlocks⌝ ∗ f d↦{q} bs }>>
     {{ RET #n; True }}
 
 end spec

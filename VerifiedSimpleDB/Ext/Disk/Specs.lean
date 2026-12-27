@@ -136,13 +136,18 @@ theorem diskFiles_op (hL : DiskGS GF)
   rw [View.frag_op_eq]
   exact iOwn_op
 
-theorem diskPointsto_halves (hL : DiskGS GF) (f : GoString) (bs : List (List w8)) :
-    diskPointsto hL f (.own 1) bs ⊣⊢
-      diskPointsto hL f (.own (Qp.half 1)) bs ∗ diskPointsto hL f (.own (Qp.half 1)) bs := by
+theorem diskPointsto_half (hL : DiskGS GF) (f : GoString) (q : Qp) (bs : List (List w8)) :
+    diskPointsto hL f (.own q) bs ⊣⊢
+      diskPointsto hL f (.own (Qp.half q)) bs ∗ diskPointsto hL f (.own (Qp.half q)) bs := by
   letI := hL.elem
   unfold diskPointsto
   refine .trans (.of_eq (congrArg _ ?_)) iOwn_op
   rw [← HeapView.frag_add_op_eqv, Qp.half_add_half, Agree.idemp]
+
+theorem diskPointsto_halves (hL : DiskGS GF) (f : GoString) (bs : List (List w8)) :
+    diskPointsto hL f (.own 1) bs ⊣⊢
+      diskPointsto hL f (.own (Qp.half 1)) bs ∗ diskPointsto hL f (.own (Qp.half 1)) bs :=
+  diskPointsto_half hL f 1 bs
 
 theorem diskPointsto_agree (hL : DiskGS GF) (f : GoString) (q q' : DFrac)
     (bs bs' : List (List w8)) :
@@ -257,6 +262,10 @@ theorem writeBlock_append (bs : List (List w8)) (b : List w8) :
     writeBlock bs bs.length b = bs ++ [b] := by
   simp [writeBlock]
 
+theorem writeBlock_last (bs : List (List w8)) (b b' : List w8) :
+    writeBlock (bs ++ [b]) bs.length b' = bs ++ [b'] := by
+  simp [writeBlock]
+
 theorem writeBlock_eq_set {bs : List (List w8)} {i : Nat} (b : List w8) (h : i < bs.length) :
     writeBlock bs i b = bs.set i b := by
   rw [writeBlock, List.set_eq_take_append_cons_drop, if_pos h]
@@ -334,7 +343,8 @@ theorem wp_DiskRead [go.IntoValInj GoString] [go.IntoValInj w64]
 
 theorem wp_DiskSize [go.IntoValInj GoString] (f : GoString) (Φ : val → IProp GF) :
     (|={E,∅}=> ∃ (q : DFrac) (bs : List (List w8)), f d↦{q} bs ∗
-        (∀ n : w64, ⌜uint.nat n = bs.length⌝ -∗ f d↦{q} bs ={∅,E}=∗ Φ #n))
+        (∀ n : w64, ⌜uint.nat n = bs.length ∧ bs.length ≤ diskMaxBlocks⌝ -∗
+          f d↦{q} bs ={∅,E}=∗ Φ #n))
     ⊢ WP (ExternalOp diskExt.name "Size" (Val (#f))) @ s; E {{ Φ }} := by
   iintro HAU
   iapply wp_extStep "Size" (#f) Φ (by simp)
@@ -355,6 +365,7 @@ theorem wp_DiskSize [go.IntoValInj GoString] (f : GoString) (Φ : val → IProp 
   imod Hclose $$ %(W64 (d' f).length) [] Hf with HΦ
   · ipureintro
     have := (Hwf f).1
+    refine ⟨?_, this⟩
     unfold diskMaxBlocks at this
     word
   imodintro

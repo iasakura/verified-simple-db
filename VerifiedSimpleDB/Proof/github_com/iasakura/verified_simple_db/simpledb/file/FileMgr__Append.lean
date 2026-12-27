@@ -72,7 +72,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.wp_p
   · isplitl
     · iapply (diskPointsto_halves _ _ _).2; iframe
     · ipureintro; omega
-  rw [Hn, writeBlock_append]
+  rw [Hn.1, writeBlock_append]
   try rw [ez]
   iintro Hf
   icases (diskPointsto_halves _ _ _).1 $$ Hf with ⟨Hlf, Hf⟩

@@ -3,6 +3,7 @@
 -/
 module
 
+public import Perennial.ProgramLogic.AtomicFupd
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgrBase
 
 @[expose] public section
@@ -25,18 +26,17 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.file.Ass
 
 local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.file
 
-/-- `fm.Read(blk, p)`: the page `p` gets the contents of the block `blk`. Logically atomic: a
-part of the file's points-to is needed at one step only. -/
+/-- `fm.Read(blk, p)`: the page `p` gets the contents of the block `blk`. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.spec : Prop :=
-  ⊢ ∀ (fm : Loc) (dir : GoString) (blk : BlockId) (p : Loc) (old : List w8)
-      (Φ : val → IProp GF),
-    isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ ownPage p old ∗
-      ⌜old.length = diskBlockSize⌝ -∗
-    (|={⊤,∅}=> ∃ (q : DFrac) (bs : List (List w8)) (b : List w8),
-        filePath dir blk.Filename' d↦{q} bs ∗ ⌜bs[uint.nat blk.Number']? = some b⌝ ∗
-        (filePath dir blk.Filename' d↦{q} bs ={∅,⊤}=∗ (ownPage p b -∗ Φ #()))) -∗
-    WP (App (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Read")) (Val #blk))
-      (Val #p)) {{ Φ }}
+  ∀ (fm : Loc) (dir : GoString) (blk : BlockId) (p : Loc) (old : List w8),
+    {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ ownPage p old ∗
+        ⌜old.length = diskBlockSize⌝ }}
+    <<{ ∀∀ (q : DFrac) (bs : List (List w8)) (b : List w8),
+        filePath dir blk.Filename' d↦{q} bs ∗ ⌜bs[uint.nat blk.Number']? = some b⌝ }>>
+      (App (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Read")) (Val #blk))
+        (Val #p)) @@ ∅
+    <<{ filePath dir blk.Filename' d↦{q} bs }>>
+    {{ RET #(); ownPage p b }}
 
 end spec
 

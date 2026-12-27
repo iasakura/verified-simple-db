@@ -3,6 +3,7 @@
 -/
 module
 
+public import Perennial.ProgramLogic.AtomicFupd
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgrBase
 
 @[expose] public section
@@ -25,16 +26,14 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.file.Ass
 
 local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.file
 
-/-- `fm.Length(filename)`: the number of blocks of the file. Logically atomic: a part of the
-file's points-to is needed at one step only. -/
+/-- `fm.Length(filename)`: the number of blocks of the file. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.spec : Prop :=
-  ⊢ ∀ (fm : Loc) (dir filename : GoString) (Φ : val → IProp GF),
-    isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir -∗
-    (|={⊤,∅}=> ∃ (q : DFrac) (bs : List (List w8)), filePath dir filename d↦{q} bs ∗
-        (∀ n : w64, ⌜uint.nat n = bs.length⌝ -∗
-          filePath dir filename d↦{q} bs ={∅,⊤}=∗ Φ #n)) -∗
-    WP (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Length")) (Val #filename))
-      {{ Φ }}
+  ∀ (fm : Loc) (dir filename : GoString),
+    {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir }}
+    <<{ ∀∀ (q : DFrac) (bs : List (List w8)), filePath dir filename d↦{q} bs }>>
+      (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Length")) (Val #filename)) @@ ∅
+    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length⌝ ∗ filePath dir filename d↦{q} bs }>>
+    {{ RET #n; True }}
 
 end spec
 

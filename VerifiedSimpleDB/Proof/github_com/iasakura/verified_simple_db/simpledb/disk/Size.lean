@@ -25,11 +25,23 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.disk.Ass
 
 theorem github_com.iasakura.verified_simple_db.simpledb.disk.Size.wp_proof :
     github_com.iasakura.verified_simple_db.simpledb.disk.Size.spec (GF := GF) (hG := hG) := by
-  iintro %f %Φ HAU
+  intro f
+  rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
+  iintro %Φ HAU
   wp_func_call
   unfold Size.impl
   wp_pures
-  iapply wp_DiskSize $$ HAU
+  iapply wp_DiskSize
+  imod HAU with ⟨%q, %bs, Hf, Hclose⟩
+  imodintro
+  iexists q, bs
+  iframe Hf
+  iintro %n %Hn Hf
+  imod Hclose $$ [$Hf] with HΦ
+  · ipureintro; exact Hn
+  imodintro
+  iapply HΦ
+  itrivial
 
 end proof
 

@@ -35,7 +35,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.wp_p
     (wp_diskSize : github_com.iasakura.verified_simple_db.simpledb.disk.Size.spec (GF := GF) (hG := hG))
     (wp_diskWrite : github_com.iasakura.verified_simple_db.simpledb.disk.Write.spec (GF := GF) (hG := hG)) :
     github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.spec (GF := GF) (hG := hG) := by
-  iintro %fm %dir %filename %Φ ⟨#Hpkg, #Hfm⟩ HAU
+  intro fm dir filename
+  iintro %Φ ⟨#Hpkg, #Hfm⟩ HAU
   icases isFileMgr_open $$ Hfm with ⟨%γ, %mu, #Hmu, #Hdir, #Hlock⟩
   wp_method_call
   wp_call
@@ -51,14 +52,15 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.wp_p
   iintro Hmask
   iexists _, _
   iframe Hlf
-  iintro %n %Hn Hlf
+  iintro %n ⟨%Hn, Hlf⟩
   imod Hmask
   imodintro
+  iintro -
   wp_auto
   wp_apply wp_slice_make2 (V := w8) (W64 4096) as %sl ⟨Hsl, -⟩
   · ipureintro; decide
   -- the write, from both halves: the length is still `n`
-  wp_apply wp_diskWrite $$ [] Hsl
+  wp_apply wp_diskWrite $$ [$Hsl]
   · ipureintro; exact List.length_replicate
   have ez : List.replicate 4096 (_root_.Perennial.zero_val w8) = zeroBlock := rfl
   imod HAU with ⟨%bs, Hf, Hclose⟩
@@ -67,14 +69,14 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.wp_p
   imodintro
   iexists d (filePath dir filename)
   isplitl [Hlf Hf]
-  · iapply (diskPointsto_halves _ _ _).2; iframe
-  isplitr
-  · ipureintro; omega
+  · isplitl
+    · iapply (diskPointsto_halves _ _ _).2; iframe
+    · ipureintro; omega
   rw [Hn, writeBlock_append]
   try rw [ez]
   iintro Hf
   icases (diskPointsto_halves _ _ _).1 $$ Hf with ⟨Hlf, Hf⟩
-  imod Hclose $$ %n [] Hf with HΦ
+  imod Hclose $$ %n [$Hf] with HΦ
   · ipureintro; exact Hn
   imodintro
   iintro Hsl
@@ -84,7 +86,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.wp_p
     iexists _
     iapply diskFiles_put _ _ d _ _ _ (inDir_filePath dir filename)
     iframe
-  iexact HΦ
+  iapply HΦ
+  itrivial
 
 end proof
 

@@ -25,20 +25,22 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.disk.Ass
 
 theorem github_com.iasakura.verified_simple_db.simpledb.disk.Read.wp_proof :
     github_com.iasakura.verified_simple_db.simpledb.disk.Read.spec (GF := GF) (hG := hG) := by
-  iintro %f %blk %Φ HAU
+  intro f blk
+  rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
+  iintro %Φ HAU
   wp_func_call
   unfold Read.impl
   wp_pures
   wp_bind (ExternalOp _ _ _)
   iapply wp_DiskRead
-  imod HAU with ⟨%q, %bs, %b, Hf, %Hb, Hclose⟩
+  imod HAU with ⟨%q, %bs, %b, ⟨Hf, %Hb⟩, Hclose⟩
   imodintro
   iexists q, bs, b
   iframe Hf
   isplitr
   · ipureintro; exact Hb
   iintro %Hlen Hf
-  imod Hclose $$ [] Hf with HΦ
+  imod Hclose $$ [$Hf] with HΦ
   · ipureintro; exact Hlen
   imodintro
   wp_apply wp_string_to_bytes b as %sl ⟨Hsl, -⟩

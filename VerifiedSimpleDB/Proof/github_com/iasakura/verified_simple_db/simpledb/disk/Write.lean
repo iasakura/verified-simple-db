@@ -25,13 +25,15 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.disk.Ass
 
 theorem github_com.iasakura.verified_simple_db.simpledb.disk.Write.wp_proof :
     github_com.iasakura.verified_simple_db.simpledb.disk.Write.spec (GF := GF) (hG := hG) := by
-  iintro %f %blk %sl %dq %data %Φ %Hlen Hsl HAU
+  intro f blk sl dq data
+  rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
+  iintro %Φ ⟨Hsl, %Hlen⟩ HAU
   wp_func_call
   unfold Write.impl
   wp_pures
   wp_apply wp_bytes_to_string sl data dq $$ Hsl as Hsl
   iapply wp_DiskWrite f blk data Hlen
-  imod HAU with ⟨%bs, Hf, %Hle, Hclose⟩
+  imod HAU with ⟨%bs, ⟨Hf, %Hle⟩, Hclose⟩
   imodintro
   iexists bs
   iframe Hf

@@ -3,6 +3,7 @@
 -/
 module
 
+public import Perennial.ProgramLogic.AtomicFupd
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgrBase
 
 @[expose] public section
@@ -26,17 +27,14 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.file.Ass
 local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.file
 
 /-- `fm.Append(filename)`: a block of zeros is added at the end of the file, and its
-identifier returned. Logically atomic, although it reads the length and writes the block in
-two steps: the caller's half of the file is needed at the second only. -/
+identifier returned. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.spec : Prop :=
-  ⊢ ∀ (fm : Loc) (dir filename : GoString) (Φ : val → IProp GF),
-    isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir -∗
-    (|={⊤,∅}=> ∃ bs : List (List w8), filePath dir filename d↦{½} bs ∗
-        (∀ n : w64, ⌜uint.nat n = bs.length⌝ -∗
-          filePath dir filename d↦{½} (bs ++ [zeroBlock]) ={∅,⊤}=∗
-            Φ #({ Filename' := filename, Number' := n } : BlockId))) -∗
-    WP (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Append")) (Val #filename))
-      {{ Φ }}
+  ∀ (fm : Loc) (dir filename : GoString),
+    {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir }}
+    <<{ ∀∀ bs : List (List w8), filePath dir filename d↦{½} bs }>>
+      (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Append")) (Val #filename)) @@ ∅
+    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length⌝ ∗ filePath dir filename d↦{½} (bs ++ [zeroBlock]) }>>
+    {{ RET #({ Filename' := filename, Number' := n } : BlockId); True }}
 
 end spec
 

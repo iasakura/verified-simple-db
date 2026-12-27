@@ -3,6 +3,7 @@
 -/
 module
 
+public import Perennial.ProgramLogic.AtomicFupd
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.disk.Base
 
 @[expose] public section
@@ -23,15 +24,14 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.disk.Assumptions]
 
-/-- `Read(f, blk)`: the contents of block `blk` of the file `f`, in a new slice. Logically
-atomic: the file's points-to is needed at one step only, so it can come from an invariant. -/
+/-- `Read(f, blk)`: the contents of block `blk` of the file `f`, in a new slice. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.disk.Read.spec : Prop :=
-  ⊢ ∀ (f : GoString) (blk : w64) (Φ : val → IProp GF),
-    (|={⊤,∅}=> ∃ (q : DFrac) (bs : List (List w8)) (b : List w8), f d↦{q} bs ∗
-        ⌜bs[uint.nat blk]? = some b⌝ ∗
-        (⌜b.length = diskBlockSize⌝ -∗ f d↦{q} bs ={∅,⊤}=∗
-          ∀ sl : GoSlice, sl ↦* b -∗ Φ #sl)) -∗
-    WP (App (App (Val (@! Read)) (Val #f)) (Val #blk)) {{ Φ }}
+  ∀ (f : GoString) (blk : w64),
+    <<{ ∀∀ (q : DFrac) (bs : List (List w8)) (b : List w8),
+        (f d↦{q} bs : IProp GF) ∗ ⌜bs[uint.nat blk]? = some b⌝ }>>
+      (App (App (Val (@! Read)) (Val #f)) (Val #blk)) @@ ∅
+    <<{ ⌜b.length = diskBlockSize⌝ ∗ f d↦{q} bs }>>
+    {{ (sl : GoSlice), RET #sl; sl ↦* b }}
 
 end spec
 

@@ -29,7 +29,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.wp_p
     (wp_path : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.path.spec (GF := GF) (hG := hG))
     (wp_diskSize : github_com.iasakura.verified_simple_db.simpledb.disk.Size.spec (GF := GF) (hG := hG)) :
     github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.spec (GF := GF) (hG := hG) := by
-  iintro %fm %dir %filename %Φ ⟨#Hpkg, #Hfm⟩ HAU
+  intro fm dir filename
+  iintro %Φ ⟨#Hpkg, #Hfm⟩ HAU
   wp_method_call
   wp_call
   wp_auto
@@ -39,12 +40,14 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.wp_p
   imodintro
   iexists q, bs
   iframe Hf
-  iintro %n %Hn Hf
-  imod Hclose $$ [] Hf with HΦ
+  iintro %n ⟨%Hn, Hf⟩
+  imod Hclose $$ [$Hf] with HΦ
   · ipureintro; exact Hn
   imodintro
+  iintro -
   wp_auto
-  iexact HΦ
+  iapply HΦ
+  itrivial
 
 end proof
 

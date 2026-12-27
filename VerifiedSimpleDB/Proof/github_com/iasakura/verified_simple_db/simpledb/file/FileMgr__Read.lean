@@ -35,7 +35,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.wp_pro
     (wp_contents : github_com.iasakura.verified_simple_db.simpledb.file.Page.contents.spec (GF := GF) (hG := hG))
     (wp_diskRead : github_com.iasakura.verified_simple_db.simpledb.disk.Read.spec (GF := GF) (hG := hG)) :
     github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.spec (GF := GF) (hG := hG) := by
-  iintro %fm %dir %blk %p %old %Φ ⟨#Hpkg, #Hfm, Hp, %Hold⟩ HAU
+  intro fm dir blk p old
+  iintro %Φ ⟨#Hpkg, #Hfm, Hp, %Hold⟩ HAU
   icases isFileMgr_open $$ Hfm with ⟨%γ, %mu, #Hmu, #Hdir, #Hlock⟩
   wp_method_call
   wp_call
@@ -44,13 +45,13 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.wp_pro
   iStructNamed blk
   wp_apply wp_path $$ [$Hfm]
   wp_apply wp_diskRead
-  imod HAU with ⟨%q, %bs, %b, Hf, %Hb, Hclose⟩
+  imod HAU with ⟨%q, %bs, %b, ⟨Hf, %Hb⟩, Hclose⟩
   imodintro
   iexists q, bs, b
   iframe Hf
   isplitr
   · ipureintro; exact Hb
-  iintro %Hlen Hf
+  iintro ⟨%Hlen, Hf⟩
   imod Hclose $$ Hf with HΦ
   imodintro
   iintro %sl Hsl

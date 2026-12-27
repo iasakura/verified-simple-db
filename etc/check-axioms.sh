@@ -4,8 +4,7 @@
 # ones. This catches `sorry` (sorryAx), `native_decide` and `axiom`s, our own
 # or reached through Perennial. Run after `lake build`.
 #
-# An `opaque` is not an axiom, so the placeholder models of
-# VerifiedSimpleDB/TrustedCode are not reported.
+# An `opaque` is not an axiom and would not be reported.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

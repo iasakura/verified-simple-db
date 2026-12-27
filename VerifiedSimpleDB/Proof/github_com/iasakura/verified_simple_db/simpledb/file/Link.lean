@@ -6,13 +6,26 @@ applied to its callees' results, in dependency order.
 Written by hand, in the form of Perennial's `etc/gen-link.py` (which reads the specs of
 `Perennial/Spec` only, so it cannot link a package of this repository). It takes the
 proofs of `encoding/binary` it needs one by one: that package's own `Link` also imports the
-proofs of `math` and `strconv`, which take long to build.
+proofs of `math` and `strconv`, which take long to build. Likewise the two methods of
+`sync.Mutex`, for `sync`.
 -/
 module
 
 public import Perennial.Proof.encoding.binary.bigEndian__PutUint64
 public import Perennial.Proof.encoding.binary.bigEndian__Uint64
+public import Perennial.Proof.internal.sync.Link
+public import Perennial.Proof.sync.Mutex__Lock
+public import Perennial.Proof.sync.Mutex__Unlock
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.disk.Link
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr__Append
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr__BlockSize
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr__Length
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr__Read
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr__Write
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr__path
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.MaxLength
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewBlockId
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewFileMgr
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPage
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPageFromBytes
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetBytes
@@ -65,6 +78,44 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetString :
 
 theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetString : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetString.spec (GF := GF) (hG := hG) :=
   github_com.iasakura.verified_simple_db.simpledb.file.Page.SetString.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetBytes
+
+section filemgr
+variable [HasExt diskExt]
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.wp_NewBlockId : github_com.iasakura.verified_simple_db.simpledb.file.NewBlockId.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.NewBlockId.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.wp_NewFileMgr : github_com.iasakura.verified_simple_db.simpledb.file.NewFileMgr.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.NewFileMgr.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_path : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.path.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.path.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_BlockSize : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.BlockSize.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.BlockSize.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_Length : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_path github_com.iasakura.verified_simple_db.simpledb.disk.wp_Size
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_Read : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.wp_proof
+    (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
+    (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+    github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_path github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_contents github_com.iasakura.verified_simple_db.simpledb.disk.wp_Read
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_Write : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Write.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Write.wp_proof
+    (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
+    (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+    github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_path github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_contents github_com.iasakura.verified_simple_db.simpledb.disk.wp_Write
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_Append : github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.wp_proof
+    (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
+    (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+    github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_path github_com.iasakura.verified_simple_db.simpledb.disk.wp_Size github_com.iasakura.verified_simple_db.simpledb.disk.wp_Write
+
+end filemgr
 
 end link
 

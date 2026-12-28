@@ -30,10 +30,10 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 /-- `lm.Append(logrec)`: the record `r` in the slice `b` becomes the last record of the log. The
 record must fit in a block with its length and the boundary. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.spec : Prop :=
-  ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString) (b : GoSlice) (r : List w8)
+  ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString) (b : GoSlice) (r : Record)
       (dq : DFrac), r.length + 16 ≤ diskBlockSize →
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogMgr lm γ dir logfile ∗ b ↦*{dq} r }}
-    <<{ ∀∀ recs : List (List w8), ownLog γ recs }>>
+    <<{ ∀∀ recs : List Record, ownLog γ recs }>>
       (App (Val (lm @!! go.GoType.PointerType LogMgr.ty @!! go!"Append")) (Val #b)) @@ ∅
     <<{ ownLog γ (recs ++ [r]) }>>
     {{ (lsn : w64), RET #lsn; b ↦*{dq} r ∗ isLSN γ lsn (recs ++ [r]) }}

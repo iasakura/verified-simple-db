@@ -27,9 +27,9 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.disk.Ass
 /-- `Write(f, blk, data)`: block `blk` of the file `f` becomes `data`, or `data` is added at
 the end of the file if `blk` is its number of blocks. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.disk.Write.spec : Prop :=
-  ∀ (f : GoString) (blk : w64) (sl : GoSlice) (dq : DFrac) (data : List w8),
+  ∀ (f : GoString) (blk : w64) (sl : GoSlice) (dq : DFrac) (data : DiskBlock),
     {{ (sl ↦*{dq} data : IProp GF) ∗ ⌜data.length = diskBlockSize⌝ }}
-    <<{ ∀∀ bs : List (List w8), f d↦ bs ∗ ⌜uint.nat blk ≤ bs.length⌝ }>>
+    <<{ ∀∀ bs : DiskFile, f d↦ bs ∗ ⌜uint.nat blk ≤ bs.length⌝ }>>
       (App (App (App (Val (@! Write)) (Val #f)) (Val #blk)) (Val #sl)) @@ ∅
     <<{ f d↦ (writeBlock bs (uint.nat blk) data) }>>
     {{ RET #(); sl ↦*{dq} data }}

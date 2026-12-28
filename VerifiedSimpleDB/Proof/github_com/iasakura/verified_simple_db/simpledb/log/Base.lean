@@ -24,56 +24,62 @@ namespace github_com.iasakura.verified_simple_db.simpledb.log
 
 open github_com.iasakura.verified_simple_db.simpledb.file
 
+/-- A record of the log. To the log manager it is any bytes. -/
+abbrev Record := List w8
+
+/-- The records of one block, the newest last. -/
+abbrev BlockRecords := List Record
+
 /-- A record as `Page.SetBytes` stores it: its length, then its bytes. -/
-def encodeRecord (r : List w8) : List w8 := encodeInt (W64 r.length) ++ r
+def encodeRecord (r : Record) : List w8 := encodeInt (W64 r.length) ++ r
 
 /-- The records `rs` as a block stores them: the newest first. -/
-def encodeRecords (rs : List (List w8)) : List w8 := (rs.reverse.map encodeRecord).flatten
+def encodeRecords (rs : BlockRecords) : List w8 := (rs.reverse.map encodeRecord).flatten
 
 /-- What the Go function `boundary` returns for a block with the contents `pg`: the integer
 at offset 0 or, if it is 0, the size of a block. -/
-def boundaryOf (pg : List w8) (blocksize : w64) : w64 :=
+def boundaryOf (pg : DiskBlock) (blocksize : w64) : w64 :=
   if intAt pg 0 = W64 0 then blocksize else intAt pg 0
 
 /-- The offset of the newest record of the block `pg` (the size of a block if there is
 none). -/
-def pageBoundary (pg : List w8) : Nat := uint.nat (boundaryOf pg (W64 4096))
+def pageBoundary (pg : DiskBlock) : Nat := uint.nat (boundaryOf pg (W64 4096))
 
 /-- The block `pg` holds the records `rs`, from its boundary to its end. -/
-structure LogPage (pg : List w8) (rs : List (List w8)) : Prop where
+structure LogPage (pg : DiskBlock) (rs : BlockRecords) : Prop where
   length : pg.length = diskBlockSize
   boundary_ge : 8 ≤ pageBoundary pg
   boundary_le : pageBoundary pg ≤ diskBlockSize
   records : pg.drop (pageBoundary pg) = encodeRecords rs
 
 /-- The blocks `fb` hold the records `full`, one list for each block, none of them empty. -/
-def FullBlocks (fb : List (List w8)) (full : List (List (List w8))) : Prop :=
+def FullBlocks (fb : List DiskBlock) (full : List BlockRecords) : Prop :=
   fb.length = full.length ∧
-  ∀ (i : Nat) (pg : List w8) (rs : List (List w8)),
+  ∀ (i : Nat) (pg : DiskBlock) (rs : BlockRecords),
     fb[i]? = some pg → full[i]? = some rs → LogPage pg rs ∧ rs ≠ []
 
 /-- A log file with the blocks `bs` holds the records `recs`. The last block may be empty,
 the others are not. -/
-def LogFile (bs : List (List w8)) (recs : List (List w8)) : Prop :=
+def LogFile (bs : DiskFile) (recs : List Record) : Prop :=
   (bs = [] ∧ recs = []) ∨
   ∃ fb cb full cur, bs = fb ++ [cb] ∧ recs = full.flatten ++ cur ∧
     FullBlocks fb full ∧ LogPage cb cur
 
 /-! ## Encoding -/
 
-theorem encodeRecord_length (r : List w8) : (encodeRecord r).length = 8 + r.length := by
+theorem encodeRecord_length (r : Record) : (encodeRecord r).length = 8 + r.length := by
   simp [encodeRecord, encodeInt_length]
 
 theorem encodeRecords_nil : encodeRecords [] = [] := rfl
 
-theorem encodeRecords_append (rs : List (List w8)) (r : List w8) :
+theorem encodeRecords_append (rs : BlockRecords) (r : Record) :
     encodeRecords (rs ++ [r]) = encodeRecord r ++ encodeRecords rs := by
   simp [encodeRecords]
 
 /-- A record takes at least 8 bytes. -/
-theorem encodeRecords_length_ge (rs : List (List w8)) :
+theorem encodeRecords_length_ge (rs : BlockRecords) :
     8 * rs.length ≤ (encodeRecords rs).length := by
-  have h : ∀ l : List (List w8), 8 * l.length ≤ ((l.map encodeRecord).flatten).length := by
+  have h : ∀ l : BlockRecords, 8 * l.length ≤ ((l.map encodeRecord).flatten).length := by
     intro l
     induction l with
     | nil => simp
@@ -83,7 +89,7 @@ theorem encodeRecords_length_ge (rs : List (List w8)) :
       omega
   simpa [encodeRecords] using h rs.reverse
 
-theorem encodeRecords_eq_nil {rs : List (List w8)} (h : (encodeRecords rs).length = 0) :
+theorem encodeRecords_eq_nil {rs : BlockRecords} (h : (encodeRecords rs).length = 0) :
     rs = [] := by
   have := encodeRecords_length_ge rs
   exact List.length_eq_zero_iff.mp (by omega)
@@ -100,7 +106,7 @@ theorem intAt_of_drop {pg e rest : List w8} {pos : Nat} (n : w64) (he : e = enco
 
 /-- The record at the offset `pos`, where the records `rs ++ [r]` start: it is `r`, and the
 records `rs` follow it. -/
-theorem record_at {pg : List w8} {pos : Nat} {rs : List (List w8)} {r : List w8}
+theorem record_at {pg : DiskBlock} {pos : Nat} {rs : BlockRecords} {r : Record}
     (hlen : pg.length < 2 ^ 63) (h : pg.drop pos = encodeRecords (rs ++ [r])) :
     uint.nat (intAt pg pos) = r.length ∧ bytesAt pg pos = r ∧ pos + 8 + r.length ≤ pg.length ∧
       pg.drop (pos + 8 + r.length) = encodeRecords rs := by
@@ -118,14 +124,14 @@ theorem record_at {pg : List w8} {pos : Nat} {rs : List (List w8)} {r : List w8}
 
 /-! ## Blocks -/
 
-theorem LogPage.encode_length {pg : List w8} {rs : List (List w8)} (h : LogPage pg rs) :
+theorem LogPage.encode_length {pg : DiskBlock} {rs : BlockRecords} (h : LogPage pg rs) :
     pageBoundary pg + (encodeRecords rs).length = diskBlockSize := by
   have := congrArg List.length h.records
   rw [List.length_drop, h.length] at this
   have := h.boundary_le
   omega
 
-theorem LogPage.count {pg : List w8} {rs : List (List w8)} (h : LogPage pg rs) :
+theorem LogPage.count {pg : DiskBlock} {rs : BlockRecords} (h : LogPage pg rs) :
     rs.length ≤ 511 := by
   have h1 := h.encode_length
   have h2 := encodeRecords_length_ge rs
@@ -133,11 +139,11 @@ theorem LogPage.count {pg : List w8} {rs : List (List w8)} (h : LogPage pg rs) :
   unfold diskBlockSize at h1
   omega
 
-theorem LogPage.boundary_of_nil {pg : List w8} (h : LogPage pg []) :
+theorem LogPage.boundary_of_nil {pg : DiskBlock} (h : LogPage pg []) :
     pageBoundary pg = diskBlockSize := by
   simpa [encodeRecords_nil] using h.encode_length
 
-theorem boundaryOf_zero {pg : List w8} (h : intAt pg 0 = W64 0) (n : w64) :
+theorem boundaryOf_zero {pg : DiskBlock} (h : intAt pg 0 = W64 0) (n : w64) :
     boundaryOf pg n = n := by simp [boundaryOf, h]
 
 theorem intAt_zeroBlock : intAt zeroBlock 0 = W64 0 := by
@@ -156,14 +162,14 @@ theorem LogPage.zero : LogPage zeroBlock [] := by
   exact List.drop_eq_nil_of_le (Nat.le_of_eq hl)
 
 /-- The boundary of a block after `SetInt(0, n)`. -/
-theorem pageBoundary_set {pg : List w8} (n : w64) (hl : 8 ≤ pg.length) (hn : n ≠ W64 0) :
+theorem pageBoundary_set {pg : DiskBlock} (n : w64) (hl : 8 ≤ pg.length) (hn : n ≠ W64 0) :
     pageBoundary (updateBytes pg 0 (encodeInt n)) = uint.nat n := by
   have := intAt_updateBytes pg [] 0 n (by simpa using hl)
   rw [List.append_nil] at this
   rw [pageBoundary, boundaryOf, this, ite_eq_right hn]
 
 /-- `SetInt(0, BlockSize)` makes any block one without records. -/
-theorem LogPage.reset {pg : List w8} (h : pg.length = diskBlockSize) :
+theorem LogPage.reset {pg : DiskBlock} (h : pg.length = diskBlockSize) :
     LogPage (updateBytes pg 0 (encodeInt (W64 4096))) [] := by
   have hl : (updateBytes pg 0 (encodeInt (W64 4096))).length = diskBlockSize := by
     rw [updateBytes_length _ _ _ (by rw [encodeInt_length, h]; decide), h]
@@ -188,7 +194,7 @@ theorem updateBytes_drop_self {pg xs : List w8} {off : Nat} (h : off + xs.length
 
 /-- What `LogMgr.Append` does to the block: it stores the record `r` before the others, at
 `pos`, and makes `pos` the boundary. -/
-theorem LogPage.append {pg : List w8} {rs : List (List w8)} (h : LogPage pg rs) (r : List w8)
+theorem LogPage.append {pg : DiskBlock} {rs : BlockRecords} (h : LogPage pg rs) (r : Record)
     (pos : w64) (hp : uint.nat pos + 8 + r.length = pageBoundary pg) (hp8 : 8 ≤ uint.nat pos) :
     LogPage (updateBytes (updateBytes pg (uint.nat pos) (encodeInt (W64 r.length) ++ r)) 0
       (encodeInt pos)) (rs ++ [r]) := by
@@ -212,8 +218,8 @@ theorem LogPage.append {pg : List w8} {rs : List (List w8)} (h : LogPage pg rs) 
 
 theorem FullBlocks.nil : FullBlocks [] [] := ⟨rfl, by simp⟩
 
-theorem FullBlocks.append {fb : List (List w8)} {full : List (List (List w8))}
-    (h : FullBlocks fb full) {pg : List w8} {rs : List (List w8)} (hp : LogPage pg rs)
+theorem FullBlocks.append {fb : List DiskBlock} {full : List BlockRecords}
+    (h : FullBlocks fb full) {pg : DiskBlock} {rs : BlockRecords} (hp : LogPage pg rs)
     (hr : rs ≠ []) : FullBlocks (fb ++ [pg]) (full ++ [rs]) := by
   refine ⟨by simp [h.1], fun i pg' rs' h1 h2 => ?_⟩
   by_cases hi : i < fb.length
@@ -229,7 +235,7 @@ theorem FullBlocks.append {fb : List (List w8)} {full : List (List (List w8))}
     exact ⟨hp, hr⟩
 
 /-- The number of records in the blocks `fb`. -/
-theorem FullBlocks.count {fb : List (List w8)} {full : List (List (List w8))}
+theorem FullBlocks.count {fb : List DiskBlock} {full : List BlockRecords}
     (h : FullBlocks fb full) : full.flatten.length ≤ 511 * fb.length := by
   have hall : ∀ rs ∈ full, rs.length ≤ 511 := by
     intro rs hrs
@@ -246,7 +252,7 @@ theorem FullBlocks.count {fb : List (List w8)} {full : List (List (List w8))}
     simp only [List.flatten_cons, List.length_append, List.length_cons]; omega
 
 /-- The last record of nonempty lists of records is the last one of the last list. -/
-theorem flatten_eq_append {full : List (List (List w8))} {rs : List (List w8)} {r : List w8}
+theorem flatten_eq_append {full : List BlockRecords} {rs : List Record} {r : Record}
     (hne : ∀ l ∈ full, l ≠ []) (h : full.flatten = rs ++ [r]) :
     ∃ full' cur, full = full' ++ [cur ++ [r]] ∧ rs = full'.flatten ++ cur := by
   rcases List.eq_nil_or_concat full with rfl | ⟨full', l, rfl⟩
@@ -259,7 +265,7 @@ theorem flatten_eq_append {full : List (List (List w8))} {rs : List (List w8)} {
   obtain rfl : r' = r := by simpa using h2
   exact ⟨full', cur, by simp, h1.symm⟩
 
-theorem boundaryOf_nat (pg : List w8) :
+theorem boundaryOf_nat (pg : DiskBlock) :
     uint.nat (boundaryOf pg (W64 diskBlockSize)) = pageBoundary pg := rfl
 
 section wps

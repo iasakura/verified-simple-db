@@ -44,7 +44,7 @@ def DiskMap.of {V : Type _} (f : GoString → Option V) : DiskMap V := f
 theorem DiskMap.get?_of {V : Type _} (f : GoString → Option V) (k : GoString) :
     Std.PartialMap.get? (DiskMap.of f) k = f k := rfl
 
-abbrev DiskR := HeapView GoString (Agree (DiscreteO (List (List w8)))) DiskMap
+abbrev DiskR := HeapView GoString (Agree (DiscreteO DiskFile)) DiskMap
 
 class DiskGpreS (GF : BundledGFunctors) where
   elem : ElemG GF (constOF DiskR)
@@ -56,7 +56,7 @@ class DiskGS (GF : BundledGFunctors) where
 section disk
 variable {GF : BundledGFunctors}
 
-def diskAuthMap (d : DiskState) : DiskMap (Agree (DiscreteO (List (List w8)))) :=
+def diskAuthMap (d : DiskState) : DiskMap (Agree (DiscreteO DiskFile)) :=
   .of fun f => some (toAgree ⟨d f⟩)
 
 /-- The interpretation of the files. -/
@@ -64,12 +64,12 @@ def diskCtx (hL : DiskGS GF) (d : DiskState) : IProp GF :=
   iprop(iOwn (E := hL.elem) hL.name (HeapView.Auth (.own 1) (diskAuthMap d)) ∗ ⌜DiskWf d⌝)
 
 /-- The file `f` consists of the blocks `bs`. -/
-def diskPointsto (hL : DiskGS GF) (f : GoString) (q : DFrac) (bs : List (List w8)) : IProp GF :=
+def diskPointsto (hL : DiskGS GF) (f : GoString) (q : DFrac) (bs : DiskFile) : IProp GF :=
   iOwn (E := hL.elem) hL.name (HeapView.Frag f q (toAgree ⟨bs⟩))
 
 open Classical in
 def diskFilesMap (q : Qp) (d : DiskState) (D : GoString → Prop) :
-    DiskMap (DFrac × Agree (DiscreteO (List (List w8)))) :=
+    DiskMap (DFrac × Agree (DiscreteO DiskFile)) :=
   .of fun f => if D f then some (.own q, toAgree ⟨d f⟩) else none
 
 /-- The files whose names are in `D`, with the contents `d`. -/
@@ -82,12 +82,12 @@ instance diskFiles_timeless (hL : DiskGS GF) (q : Qp) (d : DiskState) (D : GoStr
   unfold diskFiles; infer_instance
 
 instance diskPointsto_timeless (hL : DiskGS GF) (f : GoString) (q : DFrac)
-    (bs : List (List w8)) : Timeless (diskPointsto hL f q bs) := by
+    (bs : DiskFile) : Timeless (diskPointsto hL f q bs) := by
   letI := hL.elem
   unfold diskPointsto; infer_instance
 
 theorem disk_lookup (hL : DiskGS GF) (d : DiskState) (f : GoString) (q : DFrac)
-    (bs : List (List w8)) :
+    (bs : DiskFile) :
     ⊢ diskCtx hL d -∗ diskPointsto hL f q bs -∗ ⌜d f = bs⌝ := by
   letI := hL.elem
   unfold diskCtx diskPointsto
@@ -98,7 +98,7 @@ theorem disk_lookup (hL : DiskGS GF) (d : DiskState) (f : GoString) (q : DFrac)
   obtain rfl : toAgree ⟨d f⟩ = v' := Option.some.inj Hl
   exact (congrArg (·.car) (Agree.toAgree_included.mp Hinc)).symm
 
-theorem diskAuthMap_setFile (d : DiskState) (f : GoString) (bs : List (List w8)) :
+theorem diskAuthMap_setFile (d : DiskState) (f : GoString) (bs : DiskFile) :
     diskAuthMap (setFile d f bs) =
       Std.PartialMap.insert (diskAuthMap d) f (toAgree ⟨bs⟩) := by
   refine LawfulPartialMap.equiv_iff_eq.mp fun f' => ?_
@@ -109,7 +109,7 @@ theorem diskAuthMap_setFile (d : DiskState) (f : GoString) (bs : List (List w8))
     simp [diskAuthMap, DiskMap.get?_of, setFile, h]
 
 theorem disk_update (hL : DiskGS GF) (d : DiskState) (f : GoString)
-    (bs bs' : List (List w8)) (hwf : DiskWf (setFile d f bs')) :
+    (bs bs' : DiskFile) (hwf : DiskWf (setFile d f bs')) :
     diskCtx hL d ∗ diskPointsto hL f (.own 1) bs ⊢ |==>
       (diskCtx hL (setFile d f bs') ∗ diskPointsto hL f (.own 1) bs') := by
   letI := hL.elem
@@ -126,7 +126,7 @@ theorem disk_update (hL : DiskGS GF) (d : DiskState) (f : GoString)
 
 /-- `diskFiles` of a pointwise composition of maps. -/
 theorem diskFiles_op (hL : DiskGS GF)
-    (m m1 m2 : DiskMap (DFrac × Agree (DiscreteO (List (List w8)))))
+    (m m1 m2 : DiskMap (DFrac × Agree (DiscreteO DiskFile)))
     (h : ∀ f, Std.PartialMap.get? m f = Std.PartialMap.get? m1 f • Std.PartialMap.get? m2 f) :
     iOwn (GF := GF) (E := hL.elem) hL.name (◯V m : DiskR) ⊣⊢
       iOwn (E := hL.elem) hL.name (◯V m1 : DiskR) ∗ iOwn (E := hL.elem) hL.name (◯V m2 : DiskR) := by
@@ -136,7 +136,7 @@ theorem diskFiles_op (hL : DiskGS GF)
   rw [View.frag_op_eq]
   exact iOwn_op
 
-theorem diskPointsto_half (hL : DiskGS GF) (f : GoString) (q : Qp) (bs : List (List w8)) :
+theorem diskPointsto_half (hL : DiskGS GF) (f : GoString) (q : Qp) (bs : DiskFile) :
     diskPointsto hL f (.own q) bs ⊣⊢
       diskPointsto hL f (.own (Qp.half q)) bs ∗ diskPointsto hL f (.own (Qp.half q)) bs := by
   letI := hL.elem
@@ -144,13 +144,13 @@ theorem diskPointsto_half (hL : DiskGS GF) (f : GoString) (q : Qp) (bs : List (L
   refine .trans (.of_eq (congrArg _ ?_)) iOwn_op
   rw [← HeapView.frag_add_op_eqv, Qp.half_add_half, Agree.idemp]
 
-theorem diskPointsto_halves (hL : DiskGS GF) (f : GoString) (bs : List (List w8)) :
+theorem diskPointsto_halves (hL : DiskGS GF) (f : GoString) (bs : DiskFile) :
     diskPointsto hL f (.own 1) bs ⊣⊢
       diskPointsto hL f (.own (Qp.half 1)) bs ∗ diskPointsto hL f (.own (Qp.half 1)) bs :=
   diskPointsto_half hL f 1 bs
 
 theorem diskPointsto_agree (hL : DiskGS GF) (f : GoString) (q q' : DFrac)
-    (bs bs' : List (List w8)) :
+    (bs bs' : DiskFile) :
     ⊢ diskPointsto hL f q bs -∗ diskPointsto hL f q' bs' -∗ ⌜bs = bs'⌝ := by
   letI := hL.elem
   unfold diskPointsto
@@ -206,7 +206,7 @@ theorem diskFiles_take (hL : DiskGS GF) (q : Qp) (d : DiskState) (D : GoString �
 
 /-- Put a file back, with new contents. -/
 theorem diskFiles_put (hL : DiskGS GF) (q : Qp) (d : DiskState) (D : GoString → Prop)
-    (f : GoString) (bs : List (List w8)) (h : D f) :
+    (f : GoString) (bs : DiskFile) (h : D f) :
     diskPointsto hL f (.own q) bs ∗ diskFiles hL q d (fun f' => D f' ∧ f' ≠ f) ⊢
       diskFiles hL q (setFile d f bs) D := by
   refine .trans ?_ (diskFiles_take hL q (setFile d f bs) D f h).2
@@ -254,23 +254,23 @@ instance disk_init_compat : ExtInitCompat diskExt where
 
 /-! ## Lists of blocks -/
 
-theorem writeBlock_length {bs : List (List w8)} {i : Nat} (b : List w8) (h : i < bs.length) :
+theorem writeBlock_length {bs : DiskFile} {i : Nat} (b : DiskBlock) (h : i < bs.length) :
     (writeBlock bs i b).length = bs.length := by
   simp [writeBlock]; omega
 
-theorem writeBlock_append (bs : List (List w8)) (b : List w8) :
+theorem writeBlock_append (bs : DiskFile) (b : DiskBlock) :
     writeBlock bs bs.length b = bs ++ [b] := by
   simp [writeBlock]
 
-theorem writeBlock_last (bs : List (List w8)) (b b' : List w8) :
+theorem writeBlock_last (bs : DiskFile) (b b' : DiskBlock) :
     writeBlock (bs ++ [b]) bs.length b' = bs ++ [b'] := by
   simp [writeBlock]
 
-theorem writeBlock_eq_set {bs : List (List w8)} {i : Nat} (b : List w8) (h : i < bs.length) :
+theorem writeBlock_eq_set {bs : DiskFile} {i : Nat} (b : DiskBlock) (h : i < bs.length) :
     writeBlock bs i b = bs.set i b := by
   rw [writeBlock, List.set_eq_take_append_cons_drop, if_pos h]
 
-theorem DiskWf.write {d : DiskState} (h : DiskWf d) (f : GoString) {i : Nat} {b : List w8}
+theorem DiskWf.write {d : DiskState} (h : DiskWf d) (f : GoString) {i : Nat} {b : DiskBlock}
     (hi : i ≤ (d f).length) (hm : i < diskMaxBlocks) (hb : b.length = diskBlockSize) :
     DiskWf (setFile d f (writeBlock (d f) i b)) := by
   intro f'
@@ -309,7 +309,7 @@ theorem disk_local_ctx_eq (d : DiskState) :
 
 theorem wp_DiskRead [go.IntoValInj GoString] [go.IntoValInj w64]
     (f : GoString) (blk : w64) (Φ : val → IProp GF) :
-    (|={E,∅}=> ∃ (q : DFrac) (bs : List (List w8)) (b : List w8), f d↦{q} bs ∗
+    (|={E,∅}=> ∃ (q : DFrac) (bs : DiskFile) (b : DiskBlock), f d↦{q} bs ∗
         ⌜bs[uint.nat blk]? = some b⌝ ∗
         (⌜b.length = diskBlockSize⌝ -∗ f d↦{q} bs ={∅,E}=∗ Φ #b))
     ⊢ WP (ExternalOp diskExt.name "Read" (Val (PairV (#f) (#blk)))) @ s; E {{ Φ }} := by
@@ -342,7 +342,7 @@ theorem wp_DiskRead [go.IntoValInj GoString] [go.IntoValInj w64]
   iexact HΦ
 
 theorem wp_DiskSize [go.IntoValInj GoString] (f : GoString) (Φ : val → IProp GF) :
-    (|={E,∅}=> ∃ (q : DFrac) (bs : List (List w8)), f d↦{q} bs ∗
+    (|={E,∅}=> ∃ (q : DFrac) (bs : DiskFile), f d↦{q} bs ∗
         (∀ n : w64, ⌜uint.nat n = bs.length ∧ bs.length ≤ diskMaxBlocks⌝ -∗
           f d↦{q} bs ={∅,E}=∗ Φ #n))
     ⊢ WP (ExternalOp diskExt.name "Size" (Val (#f))) @ s; E {{ Φ }} := by
@@ -376,9 +376,9 @@ theorem wp_DiskSize [go.IntoValInj GoString] (f : GoString) (Φ : val → IProp 
   iexact HΦ
 
 theorem wp_DiskWrite [go.Semantics] [go.IntoValInj GoString] [go.IntoValInj w64]
-    (f : GoString) (blk : w64) (data : List w8) (hdata : data.length = diskBlockSize)
+    (f : GoString) (blk : w64) (data : DiskBlock) (hdata : data.length = diskBlockSize)
     (Φ : val → IProp GF) :
-    (|={E,∅}=> ∃ bs : List (List w8), f d↦ bs ∗ ⌜uint.nat blk ≤ bs.length⌝ ∗
+    (|={E,∅}=> ∃ bs : DiskFile, f d↦ bs ∗ ⌜uint.nat blk ≤ bs.length⌝ ∗
         (f d↦ (writeBlock bs (uint.nat blk) data) ={∅,E}=∗ Φ #()))
     ⊢ WP (ExternalOp diskExt.name "Write" (Val (PairV (PairV (#f) (#blk)) (#data)))) @ s; E
         {{ Φ }} := by

@@ -57,20 +57,20 @@ structure LogNames where
 /-- What a log manager knows of its log, on disk and in memory. -/
 structure LogState where
   /-- The blocks of the log file but the last one. -/
-  fb : List (List w8)
+  fb : List DiskBlock
   /-- The last block of the log file. -/
-  cb : List w8
+  cb : DiskBlock
   /-- The records of the blocks `fb`. -/
-  full : List (List (List w8))
+  full : List BlockRecords
   /-- The contents of `logpage`: the last block as it will be. -/
-  pg : List w8
+  pg : DiskBlock
   /-- The records in `logpage`. -/
-  cur : List (List w8)
+  cur : BlockRecords
   /-- The field `latestLSN`. -/
   latest : w64
 
 /-- The records of the log. -/
-def LogState.recs (s : LogState) : List (List w8) := s.full.flatten ++ s.cur
+def LogState.recs (s : LogState) : List Record := s.full.flatten ++ s.cur
 
 structure LogState.Wf (s : LogState) : Prop where
   full : FullBlocks s.fb s.full
@@ -90,33 +90,32 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.log.Assu
 notation "¼" => DFrac.own (Qp.half (Qp.half 1))
 
 /-- The log holds exactly the records `recs`. -/
-def ownLog (γ : LogNames) (recs : List (List w8)) : IProp GF :=
+def ownLog (γ : LogNames) (recs : List Record) : IProp GF :=
   monoListAuthOwn γ.recs (Qp.half 1) recs
 
 /-- The log on disk starts with the records `rs`. -/
-def isDurable (γ : LogNames) (rs : List (List w8)) : IProp GF :=
+def isDurable (γ : LogNames) (rs : List Record) : IProp GF :=
   monoListLbOwn γ.durable rs
 
 /-- The log starts with the records `rs`, and `lsn` is the LSN of the last one. A log manager
 counts its LSNs from 1, after the `start` records that it found in the log. -/
-def isLSN (γ : LogNames) (lsn : w64) (rs : List (List w8)) : IProp GF :=
+def isLSN (γ : LogNames) (lsn : w64) (rs : List Record) : IProp GF :=
   iprop(∃ start : Nat, dghostVar γ.start .discard start ∗ monoListLbOwn γ.recs rs ∗
     ⌜rs.length = start + uint.nat lsn⌝)
 
-instance (γ : LogNames) (recs : List (List w8)) : Timeless (ownLog (GF := GF) γ recs) := by
+instance (γ : LogNames) (recs : List Record) : Timeless (ownLog (GF := GF) γ recs) := by
   unfold ownLog; infer_instance
-instance (γ : LogNames) (rs : List (List w8)) : Persistent (isDurable (GF := GF) γ rs) := by
+instance (γ : LogNames) (rs : List Record) : Persistent (isDurable (GF := GF) γ rs) := by
   unfold isDurable; infer_instance
-instance (γ : LogNames) (rs : List (List w8)) : Timeless (isDurable (GF := GF) γ rs) := by
+instance (γ : LogNames) (rs : List Record) : Timeless (isDurable (GF := GF) γ rs) := by
   unfold isDurable; infer_instance
-instance (γ : LogNames) (lsn : w64) (rs : List (List w8)) :
+instance (γ : LogNames) (lsn : w64) (rs : List Record) :
     Persistent (isLSN (GF := GF) γ lsn rs) := by unfold isLSN; infer_instance
 
 /-- What is on disk, at every step: the log file `f` holds some records, which the log
 starts with. -/
 def logDiskInv (γ : LogNames) (f : GoString) : IProp GF :=
-  iprop(∃ (fb : List (List w8)) (cb : List w8) (full : List (List (List w8)))
-      (cur : List (List w8)),
+  iprop(∃ (fb : List DiskBlock) (cb : DiskBlock) (full : List BlockRecords) (cur : BlockRecords),
     "Hfile" ∷ f d↦{¼} (fb ++ [cb]) ∗
     "%Hblocks" ∷ ⌜FullBlocks fb full ∧ LogPage cb cur⌝ ∗
     "#Hrecs" ∷ monoListLbOwn γ.recs (full.flatten ++ cur) ∗
@@ -130,7 +129,7 @@ instance (γ : LogNames) (f : GoString) : Timeless (logDiskInv (GF := GF) γ f) 
 `lastSavedLSN`, the page `lp` and `1/4` of the log file. -/
 def ownLogMgr (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lp : Loc) (s : LogState) :
     IProp GF :=
-  iprop(∃ (saved : w64) (srs : List (List w8)),
+  iprop(∃ (saved : w64) (srs : List Record),
     "Hcurrentblk" ∷ lm.[LogMgr, go!"currentblk"] ↦
       ({ Filename' := logfile, Number' := W64 s.fb.length } : BlockId) ∗
     "Hlatest" ∷ lm.[LogMgr, go!"latestLSN"] ↦ s.latest ∗
@@ -170,7 +169,7 @@ instance (lm : Loc) (γ : LogNames) (dir logfile : GoString) :
 
 /-- The fields of a log iterator, positioned at the offset `pos` of the block `blk`, whose
 contents are `pg`. -/
-def ownLogIterator (it fm : Loc) (blk : BlockId) (pg : List w8) (pos : w64) : IProp GF :=
+def ownLogIterator (it fm : Loc) (blk : BlockId) (pg : DiskBlock) (pos : w64) : IProp GF :=
   iprop(∃ p : Loc,
     "Hfm" ∷ it.[LogIterator, go!"fm"] ↦ fm ∗
     "Hblk" ∷ it.[LogIterator, go!"blk"] ↦ blk ∗
@@ -180,9 +179,9 @@ def ownLogIterator (it fm : Loc) (blk : BlockId) (pg : List w8) (pos : w64) : IP
 
 /-- The iterator `it` has yet to return the records `rs`, the last one first: the records
 `cur` of its block, then those of the blocks before, `full`, which do not change. -/
-def isLogIterator (it : Loc) (rs : List (List w8)) : IProp GF :=
-  iprop(∃ (γ : LogNames) (dir logfile : GoString) (fm : Loc) (n pos : w64) (pg : List w8)
-      (full : List (List (List w8))) (cur : List (List w8)),
+def isLogIterator (it : Loc) (rs : List Record) : IProp GF :=
+  iprop(∃ (γ : LogNames) (dir logfile : GoString) (fm : Loc) (n pos : w64) (pg : DiskBlock)
+      (full : List BlockRecords) (cur : BlockRecords),
     "Hit" ∷ ownLogIterator it fm { Filename' := logfile, Number' := n } pg pos ∗
     "#HisFm" ∷ isFileMgr fm dir ∗
     "#Hinv" ∷ inv logN (logDiskInv γ (filePath dir logfile)) ∗
@@ -220,20 +219,20 @@ theorem ownLogMgr_page (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lp :
   iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
   ipureintro; exact Hsrs
 
-theorem isLSN_records (γ : LogNames) (lsn : w64) (rs : List (List w8)) :
+theorem isLSN_records (γ : LogNames) (lsn : w64) (rs : List Record) :
     isLSN (GF := GF) γ lsn rs ⊢ monoListLbOwn γ.recs rs := by
   unfold isLSN
   iintro ⟨%start, -, H, -⟩
   iexact H
 
-theorem isLSN_le (γ : LogNames) (lsn : w64) (rs : List (List w8)) :
+theorem isLSN_le (γ : LogNames) (lsn : w64) (rs : List Record) :
     isLSN (GF := GF) γ lsn rs ⊢ ⌜uint.nat lsn ≤ rs.length⌝ := by
   unfold isLSN
   iintro ⟨%start, -, -, %h⟩
   ipureintro; omega
 
 /-- LSNs are in the order of the records. -/
-theorem isLSN_mono (γ : LogNames) (lsn1 lsn2 : w64) (rs1 rs2 : List (List w8))
+theorem isLSN_mono (γ : LogNames) (lsn1 lsn2 : w64) (rs1 rs2 : List Record)
     (h : uint.nat lsn1 ≤ uint.nat lsn2) :
     ⊢ isLSN (GF := GF) γ lsn1 rs1 -∗ isLSN γ lsn2 rs2 -∗ ⌜rs1.length ≤ rs2.length⌝ := by
   unfold isLSN
@@ -242,7 +241,7 @@ theorem isLSN_mono (γ : LogNames) (lsn1 lsn2 : w64) (rs1 rs2 : List (List w8))
   ipureintro; omega
 
 /-- The LSN of the next record. -/
-theorem isLSN_append (γ : LogNames) (lsn : w64) (rs : List (List w8)) (r : List w8)
+theorem isLSN_append (γ : LogNames) (lsn : w64) (rs : List Record) (r : Record)
     (h : uint.nat (lsn + W64 1) = uint.nat lsn + 1) :
     ⊢ isLSN (GF := GF) γ lsn rs -∗ monoListLbOwn γ.recs (rs ++ [r]) -∗
       isLSN γ (lsn + W64 1) (rs ++ [r]) := by

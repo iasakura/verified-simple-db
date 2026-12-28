@@ -54,8 +54,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.wp_proof
   iintro -
   wp_auto
   -- the last block, new or read from disk
-  wp_join iprop(∃ (fb : List (List w8)) (cb : List w8) (full : List (List (List w8)))
-      (cur : List (List w8)),
+  wp_join iprop(∃ (fb : List DiskBlock) (cb : DiskBlock) (full : List BlockRecords)
+      (cur : BlockRecords),
     "Hfile" ∷ filePath dir logfile d↦{½} (fb ++ [cb]) ∗
     "Hpage" ∷ ownPage lp cb ∗
     "currentblk" ∷ currentblk_ptr ↦

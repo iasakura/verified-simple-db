@@ -29,10 +29,10 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.f
 /-- `fm.Write(blk, p)`: the block `blk` gets the contents `b` of the page `p`; if `blk` is the
 number of blocks of the file, the block is added at its end. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Write.spec : Prop :=
-  ∀ (fm : Loc) (dir : GoString) (blk : BlockId) (p : Loc) (b : List w8),
+  ∀ (fm : Loc) (dir : GoString) (blk : BlockId) (p : Loc) (b : DiskBlock),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ ownPage p b ∗
         ⌜b.length = diskBlockSize⌝ }}
-    <<{ ∀∀ bs : List (List w8),
+    <<{ ∀∀ bs : DiskFile,
         filePath dir blk.Filename' d↦{½} bs ∗ ⌜uint.nat blk.Number' ≤ bs.length⌝ }>>
       (App (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Write")) (Val #blk))
         (Val #p)) @@ ∅

@@ -29,7 +29,7 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 /-- `NewLogMgr(fm, logfile)`: a log manager of the file `logfile`, which holds the records
 `recs`. It takes the part of the file that `fm` leaves to its callers. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.spec : Prop :=
-  ∀ (fm : Loc) (dir logfile : GoString) (bs recs : List (List w8)), LogFile bs recs →
+  ∀ (fm : Loc) (dir logfile : GoString) (bs : DiskFile) (recs : List Record), LogFile bs recs →
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ filePath dir logfile d↦{½} bs }}
       (App (App (Val (@! NewLogMgr)) (Val #fm)) (Val #logfile))
     {{ (lm : Loc) (γ : LogNames), RET #lm;

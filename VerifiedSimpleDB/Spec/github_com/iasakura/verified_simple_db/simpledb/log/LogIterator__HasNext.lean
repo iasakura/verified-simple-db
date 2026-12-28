@@ -28,7 +28,7 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 
 /-- `it.HasNext()`: whether there are records left. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogIterator.HasNext.spec : Prop :=
-  ∀ (it : Loc) (rs : List (List w8)),
+  ∀ (it : Loc) (rs : List Record),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogIterator it rs }}
       (App (Val (it @!! go.GoType.PointerType LogIterator.ty @!! go!"HasNext")) (Val #()))
     {{ RET #(decide (rs ≠ [])); isLogIterator it rs }}

@@ -29,7 +29,7 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 /-- `lm.Flush(lsn)`: when it returns, the records up to the one whose LSN is `lsn` are on
 disk. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.spec : Prop :=
-  ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lsn : w64) (rs : List (List w8)),
+  ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lsn : w64) (rs : List Record),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogMgr lm γ dir logfile ∗ isLSN γ lsn rs }}
       (App (Val (lm @!! go.GoType.PointerType LogMgr.ty @!! go!"Flush")) (Val #lsn))
     {{ RET #(); isDurable γ rs }}

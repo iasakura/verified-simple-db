@@ -32,7 +32,7 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.newLogIterator.spec : Prop :=
   ∀ (fm : Loc) (dir : GoString) (blk : BlockId),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir }}
-    <<{ ∀∀ (q : DFrac) (bs : List (List w8)) (pg : List w8),
+    <<{ ∀∀ (q : DFrac) (bs : DiskFile) (pg : DiskBlock),
         filePath dir blk.Filename' d↦{q} bs ∗ ⌜bs[uint.nat blk.Number']? = some pg⌝ }>>
       (App (App (Val (@! newLogIterator)) (Val #fm)) (Val #blk)) @@ ∅
     <<{ filePath dir blk.Filename' d↦{q} bs }>>

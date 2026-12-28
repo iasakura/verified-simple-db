@@ -28,10 +28,10 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.f
 
 /-- `fm.Read(blk, p)`: the page `p` gets the contents of the block `blk`. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.spec : Prop :=
-  ∀ (fm : Loc) (dir : GoString) (blk : BlockId) (p : Loc) (old : List w8),
+  ∀ (fm : Loc) (dir : GoString) (blk : BlockId) (p : Loc) (old : DiskBlock),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ ownPage p old ∗
         ⌜old.length = diskBlockSize⌝ }}
-    <<{ ∀∀ (q : DFrac) (bs : List (List w8)) (b : List w8),
+    <<{ ∀∀ (q : DFrac) (bs : DiskFile) (b : DiskBlock),
         filePath dir blk.Filename' d↦{q} bs ∗ ⌜bs[uint.nat blk.Number']? = some b⌝ }>>
       (App (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Read")) (Val #blk))
         (Val #p)) @@ ∅

@@ -29,7 +29,7 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 /-- `boundary(p, blocksize)`: the offset of the newest record of the block in the page `p`, and
 `blocksize` if it has none. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.boundary.spec : Prop :=
-  ∀ (p : Loc) (pg : List w8) (blocksize : w64), 8 ≤ pg.length →
+  ∀ (p : Loc) (pg : DiskBlock) (blocksize : w64), 8 ≤ pg.length →
     {{ isPkgInit (PROP := IProp GF) pkg ∗ ownPage p pg }}
       (App (App (Val (@! boundary)) (Val #p)) (Val #blocksize))
     {{ RET #(boundaryOf pg blocksize); ownPage p pg }}

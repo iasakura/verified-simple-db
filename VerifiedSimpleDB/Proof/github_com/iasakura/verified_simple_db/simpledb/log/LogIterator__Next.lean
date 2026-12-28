@@ -44,8 +44,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogIterator.Next.wp_
     rw [← Hcur, List.length_drop, Hpglen]
   wp_auto
   wp_apply wp_BlockSize
-  wp_join iprop(∃ (n pos : w64) (pg : List w8) (full : List (List (List w8)))
-      (cur : List (List w8)),
+  wp_join iprop(∃ (n pos : w64) (pg : DiskBlock) (full : List BlockRecords) (cur : BlockRecords),
     "Hit" ∷ ownLogIterator it fm { Filename' := logfile, Number' := n } pg pos ∗
     "it" ∷ it_ptr ↦ it ∗
     "#Hfull" ∷ monoListLbOwn γ.full full ∗

@@ -44,8 +44,14 @@ public import Perennial.GooseLang.Lang
 
 namespace Perennial
 
-/-- The files of a node: the blocks of each file name. -/
-abbrev DiskState := GoString → List (List w8)
+/-- The contents of a block: `diskBlockSize` bytes (`DiskWf`, not the type, says so). -/
+abbrev DiskBlock := List w8
+
+/-- A file: its blocks. -/
+abbrev DiskFile := List DiskBlock
+
+/-- The files of a node, by name. -/
+abbrev DiskState := GoString → DiskFile
 
 instance : Inhabited DiskState := ⟨fun _ => []⟩
 
@@ -64,12 +70,12 @@ def diskMaxBlocks : Nat := 2 ^ 51 - 1
 
 /-- The blocks `bs` with block `i` replaced by `b`, or with `b` added at the end if
 `i = bs.length`. -/
-def writeBlock (bs : List (List w8)) (i : Nat) (b : List w8) : List (List w8) :=
+def writeBlock (bs : DiskFile) (i : Nat) (b : DiskBlock) : DiskFile :=
   bs.take i ++ b :: bs.drop (i + 1)
 
 open Classical in
 /-- The files `d` with the file `f` replaced by `bs`. -/
-noncomputable def setFile (d : DiskState) (f : GoString) (bs : List (List w8)) : DiskState :=
+noncomputable def setFile (d : DiskState) (f : GoString) (bs : DiskFile) : DiskState :=
   fun f' => if f = f' then bs else d f'
 
 /-- Every file has at most `diskMaxBlocks` blocks, each of `diskBlockSize` bytes. -/
@@ -84,9 +90,9 @@ def DiskStep (op : String) (v : val) (h : GMap Loc (NonAtomic val)) (d : DiskSta
     (e' : Expr) (h' : GMap Loc (NonAtomic val)) (d' : DiskState) (_g' : Unit) : Prop :=
   h' = h ∧
   match op with
-  | "Read" => ∃ (f : GoString) (blk : w64) (b : List w8),
+  | "Read" => ∃ (f : GoString) (blk : w64) (b : DiskBlock),
       v = PairV (#f) (#blk) ∧ (d f)[uint.nat blk]? = some b ∧ e' = Val (#b) ∧ d' = d
-  | "Write" => ∃ (f : GoString) (blk : w64) (data : List w8),
+  | "Write" => ∃ (f : GoString) (blk : w64) (data : DiskBlock),
       v = PairV (PairV (#f) (#blk)) (#data) ∧ data.length = diskBlockSize ∧
       ((uint.nat blk < diskMaxBlocks ∧ uint.nat blk ≤ (d f).length ∧
           e' = Val (#()) ∧ d' = setFile d f (writeBlock (d f) (uint.nat blk) data)) ∨

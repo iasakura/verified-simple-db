@@ -28,7 +28,7 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.l
 
 /-- `it.Next()`: the last of the records left, in a new slice. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogIterator.Next.spec : Prop :=
-  ∀ (it : Loc) (rs : List (List w8)) (r : List w8),
+  ∀ (it : Loc) (rs : List Record) (r : Record),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogIterator it (rs ++ [r]) }}
       (App (Val (it @!! go.GoType.PointerType LogIterator.ty @!! go!"Next")) (Val #()))
     {{ (b : GoSlice), RET #b;

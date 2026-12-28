@@ -32,7 +32,7 @@ returns. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Iterator.spec : Prop :=
   ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogMgr lm γ dir logfile }}
-    <<{ ∀∀ recs : List (List w8), ownLog γ recs }>>
+    <<{ ∀∀ recs : List Record, ownLog γ recs }>>
       (App (Val (lm @!! go.GoType.PointerType LogMgr.ty @!! go!"Iterator")) (Val #())) @@ ∅
     <<{ ownLog γ recs }>>
     {{ (it : Loc), RET #it; isLogIterator it recs ∗ isDurable γ recs }}

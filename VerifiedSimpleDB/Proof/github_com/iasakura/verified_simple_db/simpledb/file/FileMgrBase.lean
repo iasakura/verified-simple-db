@@ -40,7 +40,7 @@ def inDir (dir f : GoString) : Prop := ∃ name, f = filePath dir name
 theorem inDir_filePath (dir name : GoString) : inDir dir (filePath dir name) := ⟨name, rfl⟩
 
 /-- The contents of a block that `Append` adds. -/
-def zeroBlock : List w8 := List.replicate diskBlockSize (W8 0)
+def zeroBlock : DiskBlock := List.replicate diskBlockSize (W8 0)
 
 section defs
 variable [GooseExts] [GooseSemantics] [GooseInterp] [HasExt diskExt]

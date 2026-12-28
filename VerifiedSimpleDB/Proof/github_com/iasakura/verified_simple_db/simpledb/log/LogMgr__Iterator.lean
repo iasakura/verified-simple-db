@@ -49,48 +49,68 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Iterator.wp_p
   iNamed Hfields
   unfold ownLogMgr
   iNamed HR
-  wp_auto
-  wp_apply wp_newLogIterator fm dir $$ [$HisFm]
-  -- the read of the last block: the log holds the records `s.recs`
+  -- the log holds the records `s.recs`
+  iapply fupd_wp
+  rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
   imod HAU with ⟨%recs, Hlog, Hclose⟩
   unfold ownLog
   ihave %Heq := monoListAuthOwn_agree $$ Hrecs Hlog
   obtain rfl : s.recs = recs := Heq.2
-  imodintro
-  iexists _, _, s.pg
-  isplitl [Hfile]
-  · iframe Hfile
-    ipureintro
-    have hn : uint.nat (W64 (s.fb.length : Int)) = s.fb.length := by have := Hwf.size; word
-    show (s.fb ++ [s.pg])[uint.nat (W64 (s.fb.length : Int))]? = some s.pg
-    rw [hn]; simp
-  iintro Hfile
   imod Hclose $$ Hlog with HΦ
+  imodintro
+  wp_auto
+  wp_apply wp_newLogIterator fm dir $$ [$HisFm]
+  -- the read of the last block, from the invariant: it holds the records of `logpage`
+  rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
+  imod inv_acc_timeless (E := ⊤) (N := logN) (by simp) $$ Hinv with ⟨HI, HcloseI⟩
+  unfold logDiskInv isDurable
+  iNamedSuffix HI "_i"
+  ihave %Heqf := monoListAuthOwn_agree $$ Hfull Hfull_i
+  obtain ⟨-, rfl⟩ := Heqf
+  ihave %Hpre := mono_list_auth_lb_valid $$ Hrecs Hrecs_i
+  ihave %Hdur := mono_list_auth_lb_valid $$ Hdurable_i Hdurable
+  obtain rfl := LogState.cur_eq Hpre.2 Hdur.2
+  obtain ⟨Hblocks, Hcb⟩ := Hblocks_i
+  have hn : uint.nat (W64 (s.full.length : Int)) = s.full.length := by have := Hwf.size; word
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hmask
+  iexists _, _, cb
+  isplitl [Hfile_i]
+  · iframe Hfile_i
+    ipureintro
+    show (fb ++ [cb])[uint.nat (W64 (s.full.length : Int))]? = some cb
+    rw [hn, ← Hblocks.1]; simp
+  iintro Hfile_i
+  imod Hmask
+  imod HcloseI $$ [Hfile_i Hdurable_i Hfull_i]
+  · iexists fb, cb, s.full, s.cur
+    iframe Hfile_i Hdurable_i Hfull_i Hrecs_i
+    ipureintro; exact ⟨Hblocks, Hcb⟩
   imodintro
   iintro %it ⟨Hit, -⟩
   wp_auto
   ihave #Hfull' := monoListLbOwn_get $$ Hfull
-  wp_apply wp_Unlock $$ [$Hlock $Hown Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs]
+  wp_apply wp_Unlock $$ [$Hlock $Hown Hcurrentblk Hlatest Hsaved Hpage Hfull Hrecs]
   · inext
-    iexists { s with cb := s.pg }
+    iexists s
     isplitr
-    · ipureintro; exact Hwf.flush
+    · ipureintro; exact Hwf
     iexists saved, srs
-    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
+    iframe Hcurrentblk Hlatest Hsaved Hpage Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
     ipureintro; exact Hsrs
   iapply HΦ
   iframe Hdurable
-  unfold isLogIterator
-  iexists γ, dir, logfile, fm, _, _, s.pg, s.full, s.cur
+  unfold isLogIterator logDiskInv
+  iexists γ, dir, logfile, fm, _, _, cb, s.full, s.cur
   iframe Hit HisFm Hinv Hfull'
   ipureintro
-  refine ⟨⟨rfl, ?_, ?_⟩, Hwf.page.length, Hwf.page.boundary_le, Hwf.page.records⟩
-  · have := Hwf.size; have := Hwf.full.1; word
+  refine ⟨⟨rfl, ?_, ?_⟩, Hcb.length, Hcb.boundary_le, Hcb.records⟩
+  · exact hn.symm
   · intro l hl
     obtain ⟨i, hi⟩ := List.getElem?_of_mem hl
-    have hlt : i < s.fb.length := by
-      have := (List.getElem?_eq_some_iff.mp hi).1; have := Hwf.full.1; omega
-    exact (Hwf.full.2 i _ l (List.getElem?_eq_getElem hlt) hi).2
+    have hlt : i < fb.length := by
+      have := (List.getElem?_eq_some_iff.mp hi).1; have := Hblocks.1; omega
+    exact (Hblocks.2 i _ l (List.getElem?_eq_getElem hlt) hi).2
 
 end proof
 

@@ -13,13 +13,15 @@ What the clients of a `LogMgr` see (`γ : LogNames` names the ghost state of one
 * `isLogIterator it rs`: the iterator `it` has yet to return the records `rs`, the last one
   first.
 
-How the proofs divide the log. `NewLogMgr` takes the `1/2` of the log file that `FileMgr`
-leaves to its callers, and divides it again:
+Who owns what. `NewLogMgr` takes the `1/2` of the log file that `FileMgr` leaves to its
+callers.
 
-* the invariant `logDiskInv` holds `1/4`, at every step of the program. It says which
-  records are on disk;
-* the invariant of the mutex `mu` holds `1/4` (`ownLogMgr`), so that the thread that holds
-  `mu` knows that no other thread writes the log file.
+* The invariant `logDiskInv` holds the `1/2` of the log file, at every step of the program.
+  It says which records are on disk.
+* The invariant of the mutex `mu` (`ownLogMgr`) holds the memory of the log manager, and one
+  half of `γ.full` and of `γ.recs`. The thread that holds `mu` knows from these halves that no
+  other thread changes the two lists, and from the lists which records the blocks in
+  `logDiskInv` hold.
 -/
 module
 
@@ -54,13 +56,9 @@ structure LogNames where
   change. -/
   start : GName
 
-/-- What a log manager knows of its log, on disk and in memory. -/
+/-- What the mutex of a log manager protects. -/
 structure LogState where
-  /-- The blocks of the log file but the last one. -/
-  fb : List DiskBlock
-  /-- The last block of the log file. -/
-  cb : DiskBlock
-  /-- The records of the blocks `fb`. -/
+  /-- The records of the blocks of the log file but the last one, one list for each block. -/
   full : List BlockRecords
   /-- The contents of `logpage`: the last block as it will be. -/
   pg : DiskBlock
@@ -73,9 +71,10 @@ structure LogState where
 def LogState.recs (s : LogState) : List Record := s.full.flatten ++ s.cur
 
 structure LogState.Wf (s : LogState) : Prop where
-  full : FullBlocks s.fb s.full
   page : LogPage s.pg s.cur
-  size : s.fb.length < 2 ^ 51
+  /-- `count` and `size` bound the number of records, so that LSNs do not overflow. -/
+  count : s.full.flatten.length ≤ 511 * s.full.length
+  size : s.full.length < 2 ^ 51
 
 def logN : Namespace := nroot .@ "simpledb.log"
 
@@ -85,9 +84,6 @@ variable [go_gctx : GoGlobalContext]
 variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.log.Assumptions]
-
-/-- One quarter of a file. -/
-notation "¼" => DFrac.own (Qp.half (Qp.half 1))
 
 /-- The log holds exactly the records `recs`. -/
 def ownLog (γ : LogNames) (recs : List Record) : IProp GF :=
@@ -116,7 +112,7 @@ instance (γ : LogNames) (lsn : w64) (rs : List Record) :
 starts with. -/
 def logDiskInv (γ : LogNames) (f : GoString) : IProp GF :=
   iprop(∃ (fb : List DiskBlock) (cb : DiskBlock) (full : List BlockRecords) (cur : BlockRecords),
-    "Hfile" ∷ f d↦{¼} (fb ++ [cb]) ∗
+    "Hfile" ∷ f d↦{½} (fb ++ [cb]) ∗
     "%Hblocks" ∷ ⌜FullBlocks fb full ∧ LogPage cb cur⌝ ∗
     "#Hrecs" ∷ monoListLbOwn γ.recs (full.flatten ++ cur) ∗
     "Hdurable" ∷ monoListAuthOwn γ.durable 1 (full.flatten ++ cur) ∗
@@ -126,16 +122,15 @@ instance (γ : LogNames) (f : GoString) : Timeless (logDiskInv (GF := GF) γ f) 
   unfold logDiskInv; infer_instance
 
 /-- What the mutex protects, in the state `s`: the fields `currentblk`, `latestLSN` and
-`lastSavedLSN`, the page `lp` and `1/4` of the log file. -/
-def ownLogMgr (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lp : Loc) (s : LogState) :
+`lastSavedLSN`, and the page `lp`. -/
+def ownLogMgr (lm : Loc) (γ : LogNames) (logfile : GoString) (lp : Loc) (s : LogState) :
     IProp GF :=
   iprop(∃ (saved : w64) (srs : List Record),
     "Hcurrentblk" ∷ lm.[LogMgr, go!"currentblk"] ↦
-      ({ Filename' := logfile, Number' := W64 s.fb.length } : BlockId) ∗
+      ({ Filename' := logfile, Number' := W64 s.full.length } : BlockId) ∗
     "Hlatest" ∷ lm.[LogMgr, go!"latestLSN"] ↦ s.latest ∗
     "Hsaved" ∷ lm.[LogMgr, go!"lastSavedLSN"] ↦ saved ∗
     "Hpage" ∷ ownPage lp s.pg ∗
-    "Hfile" ∷ filePath dir logfile d↦{¼} (s.fb ++ [s.cb]) ∗
     "Hfull" ∷ monoListAuthOwn γ.full (Qp.half 1) s.full ∗
     "Hrecs" ∷ monoListAuthOwn γ.recs (Qp.half 1) s.recs ∗
     "#Hlatest_lsn" ∷ isLSN γ s.latest s.recs ∗
@@ -158,7 +153,7 @@ def isLogMgr (lm : Loc) (γ : LogNames) (dir logfile : GoString) : IProp GF :=
     "#Hmu" ∷ lm.[LogMgr, go!"mu"] ↦□ mu ∗
     "#Hfields" ∷ isLogMgrFields lm γ dir logfile fm lp ∗
     "#Hlock" ∷ sync.isMutex γm mu
-      iprop(∃ s : LogState, ⌜s.Wf⌝ ∗ ownLogMgr lm γ dir logfile lp s))
+      iprop(∃ s : LogState, ⌜s.Wf⌝ ∗ ownLogMgr lm γ logfile lp s))
 
 instance (lm : Loc) (γ : LogNames) (dir logfile : GoString) (fm lp : Loc) :
     Persistent (isLogMgrFields (GF := GF) lm γ dir logfile fm lp) := by
@@ -206,17 +201,17 @@ theorem isLogMgrFields_open (lm : Loc) (γ : LogNames) (dir logfile : GoString) 
       inv logN (logDiskInv γ (filePath dir logfile)) := .rfl
 
 /-- The page in the ownership of the mutex. -/
-theorem ownLogMgr_page (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lp : Loc)
+theorem ownLogMgr_page (lm : Loc) (γ : LogNames) (logfile : GoString) (lp : Loc)
     (s : LogState) :
-    ownLogMgr (GF := GF) lm γ dir logfile lp s ⊢
-      ownPage lp s.pg ∗ (ownPage lp s.pg -∗ ownLogMgr lm γ dir logfile lp s) := by
+    ownLogMgr (GF := GF) lm γ logfile lp s ⊢
+      ownPage lp s.pg ∗ (ownPage lp s.pg -∗ ownLogMgr lm γ logfile lp s) := by
   unfold ownLogMgr
   iintro H
   iNamed H
   iframe Hpage
   iintro Hpage
   iexists saved, srs
-  iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
+  iframe Hcurrentblk Hlatest Hsaved Hpage Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
   ipureintro; exact Hsrs
 
 theorem isLSN_records (γ : LogNames) (lsn : w64) (rs : List Record) :
@@ -255,16 +250,20 @@ theorem isLSN_append (γ : LogNames) (lsn : w64) (rs : List Record) (r : Record)
 
 end lemmas
 
-theorem LogState.Wf.flush {s : LogState} (h : s.Wf) :
-    ({ s with cb := s.pg } : LogState).Wf := ⟨h.full, h.page, h.size⟩
-
 /-- The number of records fits in an LSN: a block holds at most 511 records. -/
-theorem LogState.Wf.count {s : LogState} (h : s.Wf) : s.recs.length < 2 ^ 63 := by
-  have h1 := h.full.count
+theorem LogState.Wf.recs_lt {s : LogState} (h : s.Wf) : s.recs.length < 2 ^ 63 := by
+  have h1 := h.count
   have h2 := h.page.count
   have h3 := h.size
   rw [LogState.recs, List.length_append]
   omega
+
+/-- If the records on disk are all the records of the log, those of the last block are the
+ones in `logpage`. -/
+theorem LogState.cur_eq {s : LogState} {cur : BlockRecords}
+    (h1 : s.full.flatten ++ cur <+: s.recs) (h2 : s.recs <+: s.full.flatten ++ cur) :
+    cur = s.cur :=
+  List.append_cancel_left (h1.eq_of_length_le h2.length_le)
 
 section ghost
 variable {GF : BundledGFunctors} [AllG GF] {A : Type} [Pos.Countable A]

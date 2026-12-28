@@ -41,7 +41,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.wp_proo
   ihave ⟨%Hpre, %saved, Hsaved, #Hsaved', HR⟩ : iprop(⌜rs <+: s.recs⌝ ∗ ∃ saved : w64,
       lm.[LogMgr, go!"lastSavedLSN"] ↦ saved ∗
       □ (⌜uint.nat lsn ≤ uint.nat saved⌝ → isDurable γ rs) ∗
-      (lm.[LogMgr, go!"lastSavedLSN"] ↦ saved -∗ ownLogMgr lm γ dir logfile lp s)) $$ [HR]
+      (lm.[LogMgr, go!"lastSavedLSN"] ↦ saved -∗ ownLogMgr lm γ logfile lp s)) $$ [HR]
   · unfold ownLogMgr
     iNamed HR
     ihave #Hlb := isLSN_records $$ Hlsn
@@ -59,7 +59,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.wp_proo
       iapply monoListLbOwn_le rs h $$ Hsrs
     · iintro Hsaved
       iexists saved, srs
-      iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
+      iframe Hcurrentblk Hlatest Hsaved Hpage Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
       ipureintro; exact Hsrs
   wp_auto
   wp_if_destruct
@@ -70,7 +70,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.wp_proo
     · inext
       iexists _
       iframe HR
-      ipureintro; exact Hwf.flush
+      ipureintro; exact Hwf
     iapply HΦ
     unfold isDurable
     iapply monoListLbOwn_le rs Hpre $$ Hdurable

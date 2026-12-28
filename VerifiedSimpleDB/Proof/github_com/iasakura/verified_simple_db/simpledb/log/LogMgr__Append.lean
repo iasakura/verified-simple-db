@@ -71,7 +71,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
   rw [hneed', hbd]
   -- the page has room for the record, in a new block if need be
   wp_join iprop(∃ (s' : LogState) (bv : w64),
-    "HR" ∷ ownLogMgr lm γ dir logfile lp s' ∗
+    "HR" ∷ ownLogMgr lm γ logfile lp s' ∗
     "b" ∷ b_ptr ↦ bv ∗ "lm" ∷ lm_ptr ↦ lm ∗ "bytesneeded" ∷ bytesneeded_ptr ↦ (b.len + W64 8) ∗
     "%H" ∷ ⌜s'.Wf ∧ s'.recs = s.recs ∧ uint.nat bv = pageBoundary s'.pg ∧
       r.length + 16 ≤ uint.nat bv⌝) with [HR b lm bytesneeded] as H
@@ -81,10 +81,10 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
       rw [h] at this
       have := this.boundary_of_nil
       omega
-    wp_apply wp_flush $$ [$Hfields $HR] as ⟨HR, -⟩
+    wp_apply wp_flush $$ [$Hfields $HR] as ⟨HR, #Hdisk⟩
     · ipureintro; exact Hwf
-    wp_apply wp_appendNewBlock $$ [$Hfields $HR] as %s' ⟨HR, %H'⟩
-    · ipureintro; exact ⟨Hwf.flush, rfl, hcur⟩
+    wp_apply wp_appendNewBlock $$ [$Hfields $HR $Hdisk] as %s' ⟨HR, %H'⟩
+    · ipureintro; exact ⟨Hwf, hcur⟩
     obtain ⟨Hwf', Hrecs', Hcur'⟩ := H'
     wp_apply wp_BlockSize
     isplitr
@@ -108,7 +108,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
   iNamed HR
   ihave %Hle := isLSN_le $$ Hlatest_lsn
   have hnext : uint.nat (s'.latest + W64 1) = uint.nat s'.latest + 1 := by
-    have := Hwf'.count; word
+    have := Hwf'.recs_lt; word
   wp_auto
   wp_apply wp_SetBytes lp s'.pg (bv - (b.len + W64 8)) b r dq
     (by rw [Hwf'.page.length]; word) $$ [$Hpage $Hb] as ⟨Hpage, Hb⟩
@@ -134,18 +134,18 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
   imod Hclose $$ Hlog with HΦ
   imodintro
   ihave #Hlb := monoListLbOwn_get $$ Hrecs
-  have hrecs : (LogState.mk s'.fb s'.cb s'.full pg' (s'.cur ++ [r]) (s'.latest + W64 1)).recs =
+  have hrecs : (LogState.mk s'.full pg' (s'.cur ++ [r]) (s'.latest + W64 1)).recs =
       s'.recs ++ [r] := by simp [LogState.recs]
   ihave #Hlsn := isLSN_append γ s'.latest s'.recs r hnext $$ Hlatest_lsn Hlb
-  wp_apply wp_Unlock $$ [$Hlock $Hown Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs]
+  wp_apply wp_Unlock $$ [$Hlock $Hown Hcurrentblk Hlatest Hsaved Hpage Hfull Hrecs]
   · inext
-    iexists LogState.mk s'.fb s'.cb s'.full pg' (s'.cur ++ [r]) (s'.latest + W64 1)
+    iexists LogState.mk s'.full pg' (s'.cur ++ [r]) (s'.latest + W64 1)
     isplitr
     · ipureintro
-      exact ⟨Hwf'.full, hpage, Hwf'.size⟩
+      exact ⟨hpage, Hwf'.count, Hwf'.size⟩
     rw [hrecs]
     iexists saved, srs
-    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlsn Hsaved_lsn Hsrs
+    iframe Hcurrentblk Hlatest Hsaved Hpage Hfull Hrecs Hlsn Hsaved_lsn Hsrs
     ipureintro; exact Hsrs.trans (List.prefix_append ..)
   iapply HΦ
   iframe Hb Hlsn

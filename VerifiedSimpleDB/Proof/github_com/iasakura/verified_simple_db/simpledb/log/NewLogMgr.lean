@@ -130,7 +130,6 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.wp_proof
   imod dghostVar_persist $$ Hstart with #Hstart
   icases (monoList_halves _ _).1 $$ Hrecs with ⟨Hrecs, Hlog⟩
   icases (monoList_halves _ _).1 $$ Hfull with ⟨Hfull, Hfull_i⟩
-  icases (diskPointsto_half _ _ _ _).1 $$ Hfile with ⟨Hfile, Hfile_i⟩
   obtain ⟨γ, hγ⟩ : ∃ γ : LogNames,
       γ = ⟨γrecs, γdurable, γfull, γstart⟩ := ⟨_, rfl⟩
   ihave #Hlsn : isLSN γ 0 (full.flatten ++ cur) $$ []
@@ -139,28 +138,29 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.wp_proof
     subst hγ
     iframe Hstart Hlb
     ipureintro; simp
-  imod inv_alloc logN ⊤ (logDiskInv γ (filePath dir logfile)) $$ [Hfile_i Hdurable Hfull_i]
+  imod inv_alloc logN ⊤ (logDiskInv γ (filePath dir logfile)) $$ [Hfile Hdurable Hfull_i]
     with #Hinv
   · inext
     unfold logDiskInv
     iexists fb, cb, full, cur
     subst hγ
-    iframe Hfile_i Hdurable Hfull_i Hlb
+    iframe Hfile Hdurable Hfull_i Hlb
     ipureintro; exact ⟨Hfull, Hcb⟩
   iStructNamed «$r0»
   imod sync.init_Mutex
-    iprop(∃ s : LogState, ⌜s.Wf⌝ ∗ ownLogMgr «$r0_ptr» γ dir logfile lp s) ⊤ «$v0_ptr»
-    $$ «$v0» [currentblk latestLSN lastSavedLSN Hpage Hfile Hfull Hrecs] with ⟨%γm, #Hmutex⟩
+    iprop(∃ s : LogState, ⌜s.Wf⌝ ∗ ownLogMgr «$r0_ptr» γ logfile lp s) ⊤ «$v0_ptr»
+    $$ «$v0» [currentblk latestLSN lastSavedLSN Hpage Hfull Hrecs] with ⟨%γm, #Hmutex⟩
   · inext
-    iexists ⟨fb, cb, full, cb, cur, 0⟩
+    iexists ⟨full, cb, cur, 0⟩
     subst hγ
     isplitr
     · ipureintro
-      exact ⟨Hfull, Hcb, Hsize⟩
+      exact ⟨Hcb, Hfull.1 ▸ Hfull.count, Hfull.1 ▸ Hsize⟩
     unfold ownLogMgr isDurable
-    rw [show (LogState.mk fb cb full cb cur 0).recs = full.flatten ++ cur from rfl]
+    rw [show (LogState.mk full cb cur 0).recs = full.flatten ++ cur from rfl]
     iexists 0, full.flatten ++ cur
-    iframe currentblk latestLSN lastSavedLSN Hpage Hfile Hfull Hrecs Hlsn Hdlb
+    rw [← Hfull.1]
+    iframe currentblk latestLSN lastSavedLSN Hpage Hfull Hrecs Hlsn Hdlb
     ipureintro; exact List.prefix_rfl
   ipersist mu
   ipersist fm

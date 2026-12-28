@@ -136,18 +136,13 @@ theorem diskFiles_op (hL : DiskGS GF)
   rw [View.frag_op_eq]
   exact iOwn_op
 
-theorem diskPointsto_half (hL : DiskGS GF) (f : GoString) (q : Qp) (bs : DiskFile) :
-    diskPointsto hL f (.own q) bs ⊣⊢
-      diskPointsto hL f (.own (Qp.half q)) bs ∗ diskPointsto hL f (.own (Qp.half q)) bs := by
+theorem diskPointsto_halves (hL : DiskGS GF) (f : GoString) (bs : DiskFile) :
+    diskPointsto hL f (.own 1) bs ⊣⊢
+      diskPointsto hL f (.own (Qp.half 1)) bs ∗ diskPointsto hL f (.own (Qp.half 1)) bs := by
   letI := hL.elem
   unfold diskPointsto
   refine .trans (.of_eq (congrArg _ ?_)) iOwn_op
   rw [← HeapView.frag_add_op_eqv, Qp.half_add_half, Agree.idemp]
-
-theorem diskPointsto_halves (hL : DiskGS GF) (f : GoString) (bs : DiskFile) :
-    diskPointsto hL f (.own 1) bs ⊣⊢
-      diskPointsto hL f (.own (Qp.half 1)) bs ∗ diskPointsto hL f (.own (Qp.half 1)) bs :=
-  diskPointsto_half hL f 1 bs
 
 theorem diskPointsto_agree (hL : DiskGS GF) (f : GoString) (q q' : DFrac)
     (bs bs' : DiskFile) :

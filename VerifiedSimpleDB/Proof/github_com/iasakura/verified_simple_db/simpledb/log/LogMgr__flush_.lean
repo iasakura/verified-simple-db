@@ -73,9 +73,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.flush.wp_proo
   isplitl
   · rw [show ({ s with cb := s.pg } : LogState).recs = s.recs from rfl]
     iexists s.latest, s.recs
-    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hdlb
-    ipureintro
-    exact ⟨List.prefix_rfl, Hwf.latest⟩
+    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hdlb
+    ipureintro; exact List.prefix_rfl
   · iexact Hdlb
 
 end proof

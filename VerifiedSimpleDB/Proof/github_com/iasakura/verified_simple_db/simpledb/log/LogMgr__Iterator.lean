@@ -76,7 +76,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Iterator.wp_p
     isplitr
     · ipureintro; exact Hwf.flush
     iexists saved, srs
-    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hsrs
+    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
     ipureintro; exact Hsrs
   iapply HΦ
   iframe Hdurable

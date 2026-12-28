@@ -73,7 +73,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
   wp_join iprop(∃ (s' : LogState) (bv : w64),
     "HR" ∷ ownLogMgr lm γ dir logfile lp s' ∗
     "b" ∷ b_ptr ↦ bv ∗ "lm" ∷ lm_ptr ↦ lm ∗ "bytesneeded" ∷ bytesneeded_ptr ↦ (b.len + W64 8) ∗
-    "%H" ∷ ⌜s'.Wf γ.start ∧ s'.recs = s.recs ∧ uint.nat bv = pageBoundary s'.pg ∧
+    "%H" ∷ ⌜s'.Wf ∧ s'.recs = s.recs ∧ uint.nat bv = pageBoundary s'.pg ∧
       r.length + 16 ≤ uint.nat bv⌝) with [HR b lm bytesneeded] as H
   · have hcur : s.cur ≠ [] := by
       intro h
@@ -104,10 +104,11 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
   obtain ⟨Hwf', Hrecs', Hbv, Hroom⟩ := H
   have hbvle := Hwf'.page.boundary_le
   have hpos : uint.nat (bv - (b.len + W64 8)) + 8 + r.length = pageBoundary s'.pg := by word
-  have hnext : uint.nat (s'.latest + W64 1) = uint.nat s'.latest + 1 := by
-    have := Hwf'.latest_lt; word
   unfold ownLogMgr
   iNamed HR
+  ihave %Hle := isLSN_le $$ Hlatest_lsn
+  have hnext : uint.nat (s'.latest + W64 1) = uint.nat s'.latest + 1 := by
+    have := Hwf'.count; word
   wp_auto
   wp_apply wp_SetBytes lp s'.pg (bv - (b.len + W64 8)) b r dq
     (by rw [Hwf'.page.length]; word) $$ [$Hpage $Hb] as ⟨Hpage, Hb⟩
@@ -135,23 +136,19 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Append.wp_pro
   ihave #Hlb := monoListLbOwn_get $$ Hrecs
   have hrecs : (LogState.mk s'.fb s'.cb s'.full pg' (s'.cur ++ [r]) (s'.latest + W64 1)).recs =
       s'.recs ++ [r] := by simp [LogState.recs]
-  have hlen : (s'.recs ++ [r]).length = γ.start + uint.nat (s'.latest + W64 1) := by
-    rw [hnext, List.length_append, Hwf'.latest]
-    simp only [List.length_cons, List.length_nil]; omega
+  ihave #Hlsn := isLSN_append γ s'.latest s'.recs r hnext $$ Hlatest_lsn Hlb
   wp_apply wp_Unlock $$ [$Hlock $Hown Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs]
   · inext
     iexists LogState.mk s'.fb s'.cb s'.full pg' (s'.cur ++ [r]) (s'.latest + W64 1)
     isplitr
     · ipureintro
-      exact ⟨Hwf'.full, hpage, Hwf'.size, by rw [hrecs]; exact hlen⟩
+      exact ⟨Hwf'.full, hpage, Hwf'.size⟩
     rw [hrecs]
     iexists saved, srs
-    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hsrs
-    ipureintro; exact ⟨Hsrs.1.trans (List.prefix_append ..), Hsrs.2⟩
+    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlsn Hsaved_lsn Hsrs
+    ipureintro; exact Hsrs.trans (List.prefix_append ..)
   iapply HΦ
-  unfold isLSN
-  iframe Hb Hlb
-  ipureintro; exact hlen
+  iframe Hb Hlsn
 
 end proof
 

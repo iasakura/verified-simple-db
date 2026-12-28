@@ -126,11 +126,19 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.wp_proof
   imod mono_list_own_alloc (full.flatten ++ cur) with ⟨%γrecs, Hrecs, #Hlb⟩
   imod mono_list_own_alloc (full.flatten ++ cur) with ⟨%γdurable, Hdurable, #Hdlb⟩
   imod mono_list_own_alloc full with ⟨%γfull, Hfull, -⟩
+  imod dghostVar_alloc (full.flatten ++ cur).length with ⟨%γstart, Hstart⟩
+  imod dghostVar_persist $$ Hstart with #Hstart
   icases (monoList_halves _ _).1 $$ Hrecs with ⟨Hrecs, Hlog⟩
   icases (monoList_halves _ _).1 $$ Hfull with ⟨Hfull, Hfull_i⟩
   icases (diskPointsto_half _ _ _ _).1 $$ Hfile with ⟨Hfile, Hfile_i⟩
   obtain ⟨γ, hγ⟩ : ∃ γ : LogNames,
-      γ = ⟨γrecs, γdurable, γfull, (full.flatten ++ cur).length⟩ := ⟨_, rfl⟩
+      γ = ⟨γrecs, γdurable, γfull, γstart⟩ := ⟨_, rfl⟩
+  ihave #Hlsn : isLSN γ 0 (full.flatten ++ cur) $$ []
+  · unfold isLSN
+    iexists _
+    subst hγ
+    iframe Hstart Hlb
+    ipureintro; simp
   imod inv_alloc logN ⊤ (logDiskInv γ (filePath dir logfile)) $$ [Hfile_i Hdurable Hfull_i]
     with #Hinv
   · inext
@@ -141,20 +149,19 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.wp_proof
     ipureintro; exact ⟨Hfull, Hcb⟩
   iStructNamed «$r0»
   imod sync.init_Mutex
-    iprop(∃ s : LogState, ⌜s.Wf γ.start⌝ ∗ ownLogMgr «$r0_ptr» γ dir logfile lp s) ⊤ «$v0_ptr»
+    iprop(∃ s : LogState, ⌜s.Wf⌝ ∗ ownLogMgr «$r0_ptr» γ dir logfile lp s) ⊤ «$v0_ptr»
     $$ «$v0» [currentblk latestLSN lastSavedLSN Hpage Hfile Hfull Hrecs] with ⟨%γm, #Hmutex⟩
   · inext
     iexists ⟨fb, cb, full, cb, cur, 0⟩
     subst hγ
     isplitr
     · ipureintro
-      exact ⟨Hfull, Hcb, Hsize, by simp [LogState.recs]⟩
+      exact ⟨Hfull, Hcb, Hsize⟩
     unfold ownLogMgr isDurable
     rw [show (LogState.mk fb cb full cb cur 0).recs = full.flatten ++ cur from rfl]
     iexists 0, full.flatten ++ cur
-    iframe currentblk latestLSN lastSavedLSN Hpage Hfile Hfull Hrecs Hdlb
-    ipureintro
-    exact ⟨List.prefix_rfl, by simp⟩
+    iframe currentblk latestLSN lastSavedLSN Hpage Hfile Hfull Hrecs Hlsn Hdlb
+    ipureintro; exact List.prefix_rfl
   ipersist mu
   ipersist fm
   ipersist logfile

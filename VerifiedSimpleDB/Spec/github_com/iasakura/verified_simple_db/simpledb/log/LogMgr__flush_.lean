@@ -31,7 +31,7 @@ records are on disk. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.flush.spec : Prop :=
   ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString) (fm lp : Loc) (s : LogState),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogMgrFields lm γ dir logfile fm lp ∗
-        ownLogMgr lm γ dir logfile lp s ∗ ⌜s.Wf γ.start⌝ }}
+        ownLogMgr lm γ dir logfile lp s ∗ ⌜s.Wf⌝ }}
       (App (Val (lm @!! go.GoType.PointerType LogMgr.ty @!! go!"flush")) (Val #()))
     {{ RET #(); ownLogMgr lm γ dir logfile lp { s with cb := s.pg } ∗ isDurable γ s.recs }}
 

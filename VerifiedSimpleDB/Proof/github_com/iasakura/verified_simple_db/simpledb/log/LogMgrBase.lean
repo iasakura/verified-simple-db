@@ -25,6 +25,7 @@ module
 
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.log.Base
 public import Perennial.Ghost.MonoList
+public import Perennial.Ghost.DGhostVar
 
 @[expose] public section
 
@@ -49,9 +50,9 @@ structure LogNames where
   durable : GName
   /-- The records of the blocks before the last one, one list for each block. -/
   full : GName
-  /-- The number of records in the log when the log manager was created: the LSN `n` is
-  that of the record number `start + n`. -/
-  start : Nat
+  /-- The number of records in the log when the log manager was created, which does not
+  change. -/
+  start : GName
 
 /-- What a log manager knows of its log, on disk and in memory. -/
 structure LogState where
@@ -71,11 +72,10 @@ structure LogState where
 /-- The records of the log. -/
 def LogState.recs (s : LogState) : List (List w8) := s.full.flatten ++ s.cur
 
-structure LogState.Wf (start : Nat) (s : LogState) : Prop where
+structure LogState.Wf (s : LogState) : Prop where
   full : FullBlocks s.fb s.full
   page : LogPage s.pg s.cur
   size : s.fb.length < 2 ^ 51
-  latest : s.recs.length = start + uint.nat s.latest
 
 def logN : Namespace := nroot .@ "simpledb.log"
 
@@ -97,9 +97,11 @@ def ownLog (γ : LogNames) (recs : List (List w8)) : IProp GF :=
 def isDurable (γ : LogNames) (rs : List (List w8)) : IProp GF :=
   monoListLbOwn γ.durable rs
 
-/-- The log starts with the records `rs`, and `lsn` is the LSN of the last one. -/
+/-- The log starts with the records `rs`, and `lsn` is the LSN of the last one. A log manager
+counts its LSNs from 1, after the `start` records that it found in the log. -/
 def isLSN (γ : LogNames) (lsn : w64) (rs : List (List w8)) : IProp GF :=
-  iprop(monoListLbOwn γ.recs rs ∗ ⌜rs.length = γ.start + uint.nat lsn⌝)
+  iprop(∃ start : Nat, dghostVar γ.start .discard start ∗ monoListLbOwn γ.recs rs ∗
+    ⌜rs.length = start + uint.nat lsn⌝)
 
 instance (γ : LogNames) (recs : List (List w8)) : Timeless (ownLog (GF := GF) γ recs) := by
   unfold ownLog; infer_instance
@@ -137,8 +139,10 @@ def ownLogMgr (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lp : Loc) (s 
     "Hfile" ∷ filePath dir logfile d↦{¼} (s.fb ++ [s.cb]) ∗
     "Hfull" ∷ monoListAuthOwn γ.full (Qp.half 1) s.full ∗
     "Hrecs" ∷ monoListAuthOwn γ.recs (Qp.half 1) s.recs ∗
+    "#Hlatest_lsn" ∷ isLSN γ s.latest s.recs ∗
+    "#Hsaved_lsn" ∷ isLSN γ saved srs ∗
     "#Hsrs" ∷ isDurable γ srs ∗
-    "%Hsrs" ∷ ⌜srs <+: s.recs ∧ srs.length = γ.start + uint.nat saved⌝)
+    "%Hsrs" ∷ ⌜srs <+: s.recs⌝)
 
 /-- The fields of a log manager that do not change, and the invariant `logDiskInv`. -/
 def isLogMgrFields (lm : Loc) (γ : LogNames) (dir logfile : GoString) (fm lp : Loc) :
@@ -155,7 +159,7 @@ def isLogMgr (lm : Loc) (γ : LogNames) (dir logfile : GoString) : IProp GF :=
     "#Hmu" ∷ lm.[LogMgr, go!"mu"] ↦□ mu ∗
     "#Hfields" ∷ isLogMgrFields lm γ dir logfile fm lp ∗
     "#Hlock" ∷ sync.isMutex γm mu
-      iprop(∃ s : LogState, ⌜s.Wf γ.start⌝ ∗ ownLogMgr lm γ dir logfile lp s))
+      iprop(∃ s : LogState, ⌜s.Wf⌝ ∗ ownLogMgr lm γ dir logfile lp s))
 
 instance (lm : Loc) (γ : LogNames) (dir logfile : GoString) (fm lp : Loc) :
     Persistent (isLogMgrFields (GF := GF) lm γ dir logfile fm lp) := by
@@ -213,22 +217,54 @@ theorem ownLogMgr_page (lm : Loc) (γ : LogNames) (dir logfile : GoString) (lp :
   iframe Hpage
   iintro Hpage
   iexists saved, srs
-  iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hsrs
+  iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
   ipureintro; exact Hsrs
+
+theorem isLSN_records (γ : LogNames) (lsn : w64) (rs : List (List w8)) :
+    isLSN (GF := GF) γ lsn rs ⊢ monoListLbOwn γ.recs rs := by
+  unfold isLSN
+  iintro ⟨%start, -, H, -⟩
+  iexact H
+
+theorem isLSN_le (γ : LogNames) (lsn : w64) (rs : List (List w8)) :
+    isLSN (GF := GF) γ lsn rs ⊢ ⌜uint.nat lsn ≤ rs.length⌝ := by
+  unfold isLSN
+  iintro ⟨%start, -, -, %h⟩
+  ipureintro; omega
+
+/-- LSNs are in the order of the records. -/
+theorem isLSN_mono (γ : LogNames) (lsn1 lsn2 : w64) (rs1 rs2 : List (List w8))
+    (h : uint.nat lsn1 ≤ uint.nat lsn2) :
+    ⊢ isLSN (GF := GF) γ lsn1 rs1 -∗ isLSN γ lsn2 rs2 -∗ ⌜rs1.length ≤ rs2.length⌝ := by
+  unfold isLSN
+  iintro ⟨%start1, H1, -, %h1⟩ ⟨%start2, H2, -, %h2⟩
+  ihave %Heq := dghostVar_agree $$ H1 H2
+  ipureintro; omega
+
+/-- The LSN of the next record. -/
+theorem isLSN_append (γ : LogNames) (lsn : w64) (rs : List (List w8)) (r : List w8)
+    (h : uint.nat (lsn + W64 1) = uint.nat lsn + 1) :
+    ⊢ isLSN (GF := GF) γ lsn rs -∗ monoListLbOwn γ.recs (rs ++ [r]) -∗
+      isLSN γ (lsn + W64 1) (rs ++ [r]) := by
+  unfold isLSN
+  iintro ⟨%start, Hstart, -, %h1⟩ Hlb
+  iexists start
+  iframe Hstart Hlb
+  ipureintro
+  rw [List.length_append, h]
+  simp only [List.length_cons, List.length_nil]; omega
 
 end lemmas
 
-theorem LogState.Wf.flush {start : Nat} {s : LogState} (h : s.Wf start) :
-    ({ s with cb := s.pg } : LogState).Wf start := ⟨h.full, h.page, h.size, h.latest⟩
+theorem LogState.Wf.flush {s : LogState} (h : s.Wf) :
+    ({ s with cb := s.pg } : LogState).Wf := ⟨h.full, h.page, h.size⟩
 
-/-- LSNs do not overflow: a block holds at most 511 records. -/
-theorem LogState.Wf.latest_lt {start : Nat} {s : LogState} (h : s.Wf start) :
-    uint.nat s.latest < 2 ^ 63 := by
+/-- The number of records fits in an LSN: a block holds at most 511 records. -/
+theorem LogState.Wf.count {s : LogState} (h : s.Wf) : s.recs.length < 2 ^ 63 := by
   have h1 := h.full.count
   have h2 := h.page.count
   have h3 := h.size
-  have h4 := h.latest
-  rw [LogState.recs, List.length_append] at h4
+  rw [LogState.recs, List.length_append]
   omega
 
 section ghost

@@ -85,13 +85,12 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.appendNewBloc
   isplitl
   · iexists saved, srs
     rw [hrecs']
-    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hsrs
+    iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
     ipureintro; exact Hsrs
   · ipureintro
-    refine ⟨⟨Hcb ▸ hfull, .reset Hwf.page.length, ?_, ?_⟩, hrecs', rfl⟩
-    · unfold diskMaxBlocks at Hmax
-      simp only [List.length_append] at Hmax ⊢; omega
-    · rw [hrecs']; exact Hwf.latest
+    refine ⟨⟨Hcb ▸ hfull, .reset Hwf.page.length, ?_⟩, hrecs', rfl⟩
+    unfold diskMaxBlocks at Hmax
+    simp only [List.length_append] at Hmax ⊢; omega
 
 end proof
 

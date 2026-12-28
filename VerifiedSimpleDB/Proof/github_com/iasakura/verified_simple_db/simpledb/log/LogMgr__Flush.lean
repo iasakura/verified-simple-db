@@ -33,9 +33,8 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.wp_proo
     (wp_flush : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.flush.spec (GF := GF) (hG := hG)) :
     github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.spec (GF := GF) (hG := hG) := fun lm γ dir logfile lsn rs => by
   wp_start as ⟨#Hlm, #Hlsn⟩
-  unfold isLogMgr isLSN
+  unfold isLogMgr
   iNamed Hlm
-  icases Hlsn with ⟨Hlb, %Hlsn⟩
   wp_auto
   wp_apply wp_Lock $$ [$Hlock] as ⟨Hown, HR⟩
   icases HR with ⟨%s, %Hwf, HR⟩
@@ -45,6 +44,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.wp_proo
       (lm.[LogMgr, go!"lastSavedLSN"] ↦ saved -∗ ownLogMgr lm γ dir logfile lp s)) $$ [HR]
   · unfold ownLogMgr
     iNamed HR
+    ihave #Hlb := isLSN_records $$ Hlsn
     ihave %Hpre := mono_list_auth_lb_valid $$ Hrecs Hlb
     isplitr
     · ipureintro; exact Hpre.2
@@ -53,12 +53,13 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.Flush.wp_proo
     isplitr
     · imodintro
       iintro %Hle
-      have h : rs <+: srs := List.prefix_of_prefix_length_le Hpre.2 Hsrs.1 (by omega)
+      ihave %Hlen := isLSN_mono γ lsn saved rs srs Hle $$ Hlsn Hsaved_lsn
+      have h : rs <+: srs := List.prefix_of_prefix_length_le Hpre.2 Hsrs Hlen
       unfold isDurable
       iapply monoListLbOwn_le rs h $$ Hsrs
     · iintro Hsaved
       iexists saved, srs
-      iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hsrs
+      iframe Hcurrentblk Hlatest Hsaved Hpage Hfile Hfull Hrecs Hlatest_lsn Hsaved_lsn Hsrs
       ipureintro; exact Hsrs
   wp_auto
   wp_if_destruct

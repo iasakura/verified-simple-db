@@ -31,10 +31,10 @@ records, and `logpage` none of them. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.appendNewBlock.spec : Prop :=
   ∀ (lm : Loc) (γ : LogNames) (dir logfile : GoString) (fm lp : Loc) (s : LogState),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isLogMgrFields lm γ dir logfile fm lp ∗
-        ownLogMgr lm γ dir logfile lp s ∗ ⌜s.Wf γ.start ∧ s.cb = s.pg ∧ s.cur ≠ []⌝ }}
+        ownLogMgr lm γ dir logfile lp s ∗ ⌜s.Wf ∧ s.cb = s.pg ∧ s.cur ≠ []⌝ }}
       (App (Val (lm @!! go.GoType.PointerType LogMgr.ty @!! go!"appendNewBlock")) (Val #()))
     {{ (s' : LogState), RET #(); ownLogMgr lm γ dir logfile lp s' ∗
-        ⌜s'.Wf γ.start ∧ s'.recs = s.recs ∧ s'.cur = []⌝ }}
+        ⌜s'.Wf ∧ s'.recs = s.recs ∧ s'.cur = []⌝ }}
 
 end spec
 

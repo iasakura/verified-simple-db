@@ -172,7 +172,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.wp_proof
   · unfold isLogMgrFields; iframe #
   unfold ownLog isDurable isLogMgr
   subst hγ
-  iframe Hlog Hdlb
+  iframe Hlog Hdlb Hlsn
   iexists γm, «$v0_ptr», fm, lp
   iframe #
 

@@ -2,6 +2,10 @@
 module
 
 public import Perennial.Proof.ProofPrelude
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.file
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.log
+public import Perennial.GeneratedProof.sync
+public import Perennial.GeneratedProof.time
 public import Perennial.Golang.Theory
 public import VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.simpledb.buffer
 
@@ -15,6 +19,290 @@ namespace Perennial
 open Iris Iris.BI
 noncomputable section
 namespace github_com.iasakura.verified_simple_db.simpledb.buffer
+
+namespace Buffer
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.buffer.Assumptions]
+
+noncomputable instance Buffer_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer where
+  typedPointstoDef l v dq := iprop(
+    "mu" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"mu" l) v.mu' dq ∗
+    "fm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"fm" l) v.fm' dq ∗
+    "lm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lm" l) v.lm' dq ∗
+    "contents" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"contents" l) v.contents' dq ∗
+    "assigned" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"assigned" l) v.assigned' dq ∗
+    "blk" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"blk" l) v.blk' dq ∗
+    "pins" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"pins" l) v.pins' dq ∗
+    "txnum" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"txnum" l) v.txnum' dq ∗
+    "lsn" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lsn" l) v.lsn' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance Buffer_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance Buffer_access_load_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"mu" l) v.mu' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"mu" l) v.mu' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (mu' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"mu" l) v.mu' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"mu" l) mu' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with mu' := mu' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"fm" l) v.fm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"fm" l) v.fm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (fm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"fm" l) v.fm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"fm" l) fm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with fm' := fm' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_lm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lm" l) v.lm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lm" l) v.lm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_lm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (lm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lm" l) v.lm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lm" l) lm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lm' := lm' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_contents (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"contents" l) v.contents' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"contents" l) v.contents' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_contents (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (contents' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"contents" l) v.contents' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"contents" l) contents' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with contents' := contents' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_assigned (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"assigned" l) v.assigned' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"assigned" l) v.assigned' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_assigned (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (assigned' : Bool) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"assigned" l) v.assigned' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"assigned" l) assigned' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with assigned' := assigned' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_blk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"blk" l) v.blk' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"blk" l) v.blk' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_blk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (blk' : _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"blk" l) v.blk' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"blk" l) blk' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with blk' := blk' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_pins (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"pins" l) v.pins' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"pins" l) v.pins' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_pins (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (pins' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"pins" l) v.pins' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"pins" l) pins' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with pins' := pins' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_txnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"txnum" l) v.txnum' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"txnum" l) v.txnum' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_txnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (txnum' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"txnum" l) v.txnum' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"txnum" l) txnum' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with txnum' := txnum' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_load_lsn (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lsn" l) v.lsn' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lsn" l) v.lsn' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Buffer_access_store_lsn (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (lsn' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lsn" l) v.lsn' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer go!"lsn" l) lsn' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lsn' := lsn' } : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end Buffer
+
+namespace BufferMgr
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.buffer.Assumptions]
+
+noncomputable instance BufferMgr_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr where
+  typedPointstoDef l v dq := iprop(
+    "mu" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"mu" l) v.mu' dq ∗
+    "unpinned" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"unpinned" l) v.unpinned' dq ∗
+    "bufferpool" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"bufferpool" l) v.bufferpool' dq ∗
+    "numAvailable" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"numAvailable" l) v.numAvailable' dq ∗
+    "maxWait" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"maxWait" l) v.maxWait' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance BufferMgr_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance BufferMgr_access_load_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"mu" l) v.mu' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"mu" l) v.mu' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_store_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (mu' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"mu" l) v.mu' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"mu" l) mu' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with mu' := mu' } : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_load_unpinned (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"unpinned" l) v.unpinned' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"unpinned" l) v.unpinned' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_store_unpinned (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (unpinned' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"unpinned" l) v.unpinned' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"unpinned" l) unpinned' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with unpinned' := unpinned' } : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_load_bufferpool (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"bufferpool" l) v.bufferpool' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"bufferpool" l) v.bufferpool' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_store_bufferpool (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (bufferpool' : GoSlice) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"bufferpool" l) v.bufferpool' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"bufferpool" l) bufferpool' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with bufferpool' := bufferpool' } : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_load_numAvailable (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"numAvailable" l) v.numAvailable' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"numAvailable" l) v.numAvailable' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_store_numAvailable (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (numAvailable' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"numAvailable" l) v.numAvailable' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"numAvailable" l) numAvailable' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with numAvailable' := numAvailable' } : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_load_maxWait (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"maxWait" l) v.maxWait' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"maxWait" l) v.maxWait' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance BufferMgr_access_store_maxWait (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (maxWait' : _root_.Perennial.time.Duration) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"maxWait" l) v.maxWait' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr go!"maxWait" l) maxWait' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with maxWait' := maxWait' } : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end BufferMgr
 
 end github_com.iasakura.verified_simple_db.simpledb.buffer
 end

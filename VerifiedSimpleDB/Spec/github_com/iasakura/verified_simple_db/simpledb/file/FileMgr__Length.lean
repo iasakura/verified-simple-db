@@ -30,9 +30,10 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.f
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Length.spec : Prop :=
   ∀ (fm : Loc) (dir filename : GoString),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir }}
-    <<{ ∀∀ (q : DFrac) (bs : List (List w8)), filePath dir filename d↦{q} bs }>>
+    <<{ ∀∀ (q : DFrac) (bs : DiskFile), filePath dir filename d↦{q} bs }>>
       (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Length")) (Val #filename)) @@ ∅
-    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length⌝ ∗ filePath dir filename d↦{q} bs }>>
+    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length ∧ bs.length ≤ diskMaxBlocks⌝ ∗
+        filePath dir filename d↦{q} bs }>>
     {{ RET #n; True }}
 
 end spec

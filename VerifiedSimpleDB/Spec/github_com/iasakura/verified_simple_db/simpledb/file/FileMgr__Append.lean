@@ -31,9 +31,10 @@ identifier returned. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Append.spec : Prop :=
   ∀ (fm : Loc) (dir filename : GoString),
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir }}
-    <<{ ∀∀ bs : List (List w8), filePath dir filename d↦{½} bs }>>
+    <<{ ∀∀ bs : DiskFile, filePath dir filename d↦{½} bs }>>
       (App (Val (fm @!! go.GoType.PointerType FileMgr.ty @!! go!"Append")) (Val #filename)) @@ ∅
-    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length⌝ ∗ filePath dir filename d↦{½} (bs ++ [zeroBlock]) }>>
+    <<{ ∃∃ n : w64, ⌜uint.nat n = bs.length ∧ bs.length ≤ diskMaxBlocks⌝ ∗
+        filePath dir filename d↦{½} (bs ++ [zeroBlock]) }>>
     {{ RET #({ Filename' := filename, Number' := n } : BlockId); True }}
 
 end spec

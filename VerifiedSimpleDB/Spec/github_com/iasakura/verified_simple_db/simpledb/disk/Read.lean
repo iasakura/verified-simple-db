@@ -27,7 +27,7 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.disk.Ass
 /-- `Read(f, blk)`: the contents of block `blk` of the file `f`, in a new slice. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.disk.Read.spec : Prop :=
   ∀ (f : GoString) (blk : w64),
-    <<{ ∀∀ (q : DFrac) (bs : List (List w8)) (b : List w8),
+    <<{ ∀∀ (q : DFrac) (bs : DiskFile) (b : DiskBlock),
         (f d↦{q} bs : IProp GF) ∗ ⌜bs[uint.nat blk]? = some b⌝ }>>
       (App (App (Val (@! Read)) (Val #f)) (Val #blk)) @@ ∅
     <<{ ⌜b.length = diskBlockSize⌝ ∗ f d↦{q} bs }>>

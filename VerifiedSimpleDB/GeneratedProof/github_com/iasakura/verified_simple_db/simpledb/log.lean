@@ -2,6 +2,8 @@
 module
 
 public import Perennial.Proof.ProofPrelude
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.file
+public import Perennial.GeneratedProof.sync
 public import Perennial.Golang.Theory
 public import VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.simpledb.log
 
@@ -15,6 +17,239 @@ namespace Perennial
 open Iris Iris.BI
 noncomputable section
 namespace github_com.iasakura.verified_simple_db.simpledb.log
+
+namespace LogIterator
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.log.Assumptions]
+
+noncomputable instance LogIterator_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.log.LogIterator where
+  typedPointstoDef l v dq := iprop(
+    "fm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"fm" l) v.fm' dq ∗
+    "blk" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"blk" l) v.blk' dq ∗
+    "p" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"p" l) v.p' dq ∗
+    "currentpos" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"currentpos" l) v.currentpos' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance LogIterator_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.log.LogIterator github_com.iasakura.verified_simple_db.simpledb.log.LogIterator.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance LogIterator_access_load_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"fm" l) v.fm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"fm" l) v.fm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_store_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (fm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"fm" l) v.fm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"fm" l) fm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with fm' := fm' } : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_load_blk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"blk" l) v.blk' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"blk" l) v.blk' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_store_blk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (blk' : _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"blk" l) v.blk' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"blk" l) blk' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with blk' := blk' } : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_load_p (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"p" l) v.p' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"p" l) v.p' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_store_p (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (p' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"p" l) v.p' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"p" l) p' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with p' := p' } : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_load_currentpos (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"currentpos" l) v.currentpos' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"currentpos" l) v.currentpos' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogIterator_access_store_currentpos (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (currentpos' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"currentpos" l) v.currentpos' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogIterator go!"currentpos" l) currentpos' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with currentpos' := currentpos' } : github_com.iasakura.verified_simple_db.simpledb.log.LogIterator) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end LogIterator
+
+namespace LogMgr
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.log.Assumptions]
+
+noncomputable instance LogMgr_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.log.LogMgr where
+  typedPointstoDef l v dq := iprop(
+    "mu" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"mu" l) v.mu' dq ∗
+    "fm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"fm" l) v.fm' dq ∗
+    "logfile" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logfile" l) v.logfile' dq ∗
+    "logpage" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logpage" l) v.logpage' dq ∗
+    "currentblk" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"currentblk" l) v.currentblk' dq ∗
+    "latestLSN" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"latestLSN" l) v.latestLSN' dq ∗
+    "lastSavedLSN" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"lastSavedLSN" l) v.lastSavedLSN' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance LogMgr_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.log.LogMgr github_com.iasakura.verified_simple_db.simpledb.log.LogMgr.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance LogMgr_access_load_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"mu" l) v.mu' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"mu" l) v.mu' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (mu' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"mu" l) v.mu' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"mu" l) mu' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with mu' := mu' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_load_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"fm" l) v.fm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"fm" l) v.fm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (fm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"fm" l) v.fm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"fm" l) fm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with fm' := fm' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_load_logfile (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logfile" l) v.logfile' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logfile" l) v.logfile' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_logfile (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (logfile' : GoString) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logfile" l) v.logfile' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logfile" l) logfile' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with logfile' := logfile' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_load_logpage (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logpage" l) v.logpage' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logpage" l) v.logpage' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_logpage (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (logpage' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logpage" l) v.logpage' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"logpage" l) logpage' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with logpage' := logpage' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_load_currentblk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"currentblk" l) v.currentblk' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"currentblk" l) v.currentblk' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_currentblk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (currentblk' : _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"currentblk" l) v.currentblk' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"currentblk" l) currentblk' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with currentblk' := currentblk' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_load_latestLSN (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"latestLSN" l) v.latestLSN' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"latestLSN" l) v.latestLSN' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_latestLSN (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (latestLSN' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"latestLSN" l) v.latestLSN' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"latestLSN" l) latestLSN' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with latestLSN' := latestLSN' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_load_lastSavedLSN (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"lastSavedLSN" l) v.lastSavedLSN' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"lastSavedLSN" l) v.lastSavedLSN' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LogMgr_access_store_lastSavedLSN (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (lastSavedLSN' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"lastSavedLSN" l) v.lastSavedLSN' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.log.LogMgr go!"lastSavedLSN" l) lastSavedLSN' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lastSavedLSN' := lastSavedLSN' } : github_com.iasakura.verified_simple_db.simpledb.log.LogMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end LogMgr
 
 end github_com.iasakura.verified_simple_db.simpledb.log
 end

@@ -3,3 +3,4 @@ module
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.smoke
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.disk
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.log

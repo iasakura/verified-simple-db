@@ -62,12 +62,15 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.Read.wp_pro
   wp_apply wp_slice_copy $$ [$Hs $Hsl] as %n ⟨-, Hs, -⟩
   wp_apply wp_Unlock $$ [$Hlock $Hown $HR]
   iapply HΦ
-  iexists s
-  iframe Hbuf
-  have e : b.take old.length ++ old.drop b.length = b := by
-    rw [Hold, Hlen, List.take_of_length_le (by omega), List.drop_of_length_le (by omega), List.append_nil]
-  rw [e]
-  iexact Hs
+  isplitl [Hbuf Hs]
+  · iexists s
+    iframe Hbuf
+    have e : b.take old.length ++ old.drop b.length = b := by
+      rw [Hold, Hlen, List.take_of_length_le (by omega), List.drop_of_length_le (by omega),
+        List.append_nil]
+    rw [e]
+    iexact Hs
+  · ipureintro; exact Hlen
 
 end proof
 

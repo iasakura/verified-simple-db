@@ -41,8 +41,6 @@ def BlockVersion.initial (b : DiskBlock) : BlockVersion := ⟨b, W64 0, []⟩
 section state
 variable [GooseExts]
 
-instance : DecidableEq BlockId := fun _ _ => Classical.propDecidable _
-
 /-- A block that was written to disk, with its versions at that time. The last of them is what
 was written. -/
 abbrev FlushedBlock := BlockId × BlockHistory
@@ -460,13 +458,6 @@ theorem BufferMgrState.Wf.modify {σ : BufferMgrState} (H : σ.Wf) {i : Nat} {s 
 theorem filePath_inj {dir f f' : GoString} (h : filePath dir f = filePath dir f') : f = f' :=
   List.append_cancel_left h
 
-theorem blockId_ext {b b' : BlockId} (h1 : b.Filename' = b'.Filename')
-    (h2 : uint.nat b.Number' = uint.nat b'.Number') : b = b' := by
-  obtain ⟨f, n⟩ := b; obtain ⟨f', n'⟩ := b'
-  obtain rfl : f = f' := h1
-  obtain rfl : n = n' := BitVec.eq_of_toNat_eq h2
-  rfl
-
 /-- The disk after a write of the block `blk`. -/
 theorem blockOnDisk_write {dir : GoString} {d : DiskState} {blk : BlockId} {b0 : DiskBlock}
     (b : DiskBlock) (h : blockOnDisk dir d blk = some b0) (blk' : BlockId) :
@@ -546,12 +537,6 @@ instance : Pos.Countable BlockVersion :=
     have h := Pos.encode_inj h
     simp only [Prod.mk.injEq] at h
     exact BlockVersion.ext h.1 h.2.1 h.2.2
-
-instance [GooseExts] : Pos.Countable BlockId :=
-  .ofInjective (fun b => Pos.Countable.encode (b.Filename', b.Number')) fun a b h => by
-    have h := Pos.encode_inj h
-    simp only [Prod.mk.injEq] at h
-    exact blockId_ext h.1 (congrArg uint.nat h.2)
 
 /-! ## Initialization of the package -/
 

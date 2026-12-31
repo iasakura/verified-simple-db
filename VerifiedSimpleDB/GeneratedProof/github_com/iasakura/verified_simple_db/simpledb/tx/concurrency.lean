@@ -2,6 +2,9 @@
 module
 
 public import Perennial.Proof.ProofPrelude
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.file
+public import Perennial.GeneratedProof.sync
+public import Perennial.GeneratedProof.time
 public import Perennial.Golang.Theory
 public import VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.simpledb.tx.concurrency
 
@@ -15,6 +18,154 @@ namespace Perennial
 open Iris Iris.BI
 noncomputable section
 namespace github_com.iasakura.verified_simple_db.simpledb.tx.concurrency
+
+namespace ConcurrencyMgr
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.Assumptions]
+
+noncomputable instance ConcurrencyMgr_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr where
+  typedPointstoDef l v dq := iprop(
+    "locktbl" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locktbl" l) v.locktbl' dq ∗
+    "locks" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locks" l) v.locks' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance ConcurrencyMgr_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance ConcurrencyMgr_access_load_locktbl (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locktbl" l) v.locktbl' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locktbl" l) v.locktbl' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance ConcurrencyMgr_access_store_locktbl (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr) (locktbl' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locktbl" l) v.locktbl' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locktbl" l) locktbl' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with locktbl' := locktbl' } : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance ConcurrencyMgr_access_load_locks (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locks" l) v.locks' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locks" l) v.locks' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance ConcurrencyMgr_access_store_locks (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr) (locks' : GoMap) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locks" l) v.locks' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr go!"locks" l) locks' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with locks' := locks' } : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.ConcurrencyMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end ConcurrencyMgr
+
+namespace LockTable
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.Assumptions]
+
+noncomputable instance LockTable_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable where
+  typedPointstoDef l v dq := iprop(
+    "mu" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"mu" l) v.mu' dq ∗
+    "unlocked" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"unlocked" l) v.unlocked' dq ∗
+    "locks" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"locks" l) v.locks' dq ∗
+    "maxWait" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"maxWait" l) v.maxWait' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance LockTable_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance LockTable_access_load_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"mu" l) v.mu' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"mu" l) v.mu' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_store_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (mu' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"mu" l) v.mu' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"mu" l) mu' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with mu' := mu' } : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_load_unlocked (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"unlocked" l) v.unlocked' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"unlocked" l) v.unlocked' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_store_unlocked (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (unlocked' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"unlocked" l) v.unlocked' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"unlocked" l) unlocked' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with unlocked' := unlocked' } : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_load_locks (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"locks" l) v.locks' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"locks" l) v.locks' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_store_locks (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (locks' : GoMap) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"locks" l) v.locks' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"locks" l) locks' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with locks' := locks' } : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_load_maxWait (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"maxWait" l) v.maxWait' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"maxWait" l) v.maxWait' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance LockTable_access_store_maxWait (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (maxWait' : _root_.Perennial.time.Duration) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"maxWait" l) v.maxWait' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable go!"maxWait" l) maxWait' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with maxWait' := maxWait' } : github_com.iasakura.verified_simple_db.simpledb.tx.concurrency.LockTable) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end LockTable
 
 end github_com.iasakura.verified_simple_db.simpledb.tx.concurrency
 end

@@ -16,7 +16,7 @@ namespace Perennial
 
 open Iris Iris.BI Iris.ProgramLogic Iris.Std OFE Iris.ProofMode disk_ext
 open github_com.iasakura.verified_simple_db.simpledb.file
-  (BlockId isFileMgr ownPage filePath intAt bytesAt encodeInt updateBytes)
+  (BlockId blockId_ext isFileMgr ownPage filePath intAt bytesAt encodeInt updateBytes)
 open github_com.iasakura.verified_simple_db.simpledb.log (Record isLogMgr isLSN isDurable monoList_halves
   monoList_update_halves)
 open github_com.iasakura.verified_simple_db.simpledb.buffer

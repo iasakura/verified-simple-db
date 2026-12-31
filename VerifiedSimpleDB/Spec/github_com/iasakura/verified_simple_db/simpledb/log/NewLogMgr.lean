@@ -27,13 +27,14 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.log.Assu
 local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.log
 
 /-- `NewLogMgr(fm, logfile)`: a log manager of the file `logfile`, which holds the records
-`recs`. It takes the part of the file that `fm` leaves to its callers. -/
+`recs`. It takes the part of the file that `fm` leaves to its callers. The LSN 0, which no new
+record gets, stands for `recs`. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.log.NewLogMgr.spec : Prop :=
   ∀ (fm : Loc) (dir logfile : GoString) (bs : DiskFile) (recs : List Record), LogFile bs recs →
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ filePath dir logfile d↦{½} bs }}
       (App (App (Val (@! NewLogMgr)) (Val #fm)) (Val #logfile))
     {{ (lm : Loc) (γ : LogNames), RET #lm;
-        isLogMgr lm γ dir logfile ∗ ownLog γ recs ∗ isDurable γ recs }}
+        isLogMgr lm γ dir logfile ∗ ownLog γ recs ∗ isDurable γ recs ∗ isLSN γ 0 recs }}
 
 end spec
 

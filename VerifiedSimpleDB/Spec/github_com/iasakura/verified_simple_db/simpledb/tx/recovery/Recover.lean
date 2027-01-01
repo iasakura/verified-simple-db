@@ -33,7 +33,8 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.t
 
 /-- `Recover(lm, bm)`, after a start of the program: each block gets the contents `recoverBlock recs blk c`
 if it held `c`. `recs` are the records of the log after its last checkpoint. From then on,
-transactions can change the blocks. Their numbers start from 1 again. -/
+transactions can change the blocks. Their numbers start from 1 again. `start` records the contents of
+the blocks, for `recovery_crash`. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.tx.recovery.Recover.spec : Prop :=
   ∀ (lm bm : Loc) (γ : BufferNames) (dir logfile : GoString) (log : List Record)
     (recs : List LogRecord) (disk : GMap BlockId DiskBlock), Crashed log recs disk →
@@ -41,8 +42,9 @@ abbrev github_com.iasakura.verified_simple_db.simpledb.tx.recovery.Recover.spec 
         isBufferMgr bm γ dir logfile ∗ ownLog γ.log log ∗ isLSN γ.log (W64 0) log ∗
         [∗map] blk ↦ c ∈ disk, ownBlock γ blk 1 [.initial c] ∗ isFlushed γ blk [.initial c] }}
       (App (App (Val (@! Recover)) (Val #lm)) (Val #bm))
-    {{ (γr : RecoveryNames), RET #(); ⌜γr.buffer = γ⌝ ∗ isRecovery lm bm γr dir logfile ∗
-        ownNumbers γr 1 ∗
+    {{ (γr : RecoveryNames) (start : Start), RET #(); ⌜γr.buffer = γ⌝ ∗
+        isRecovery lm bm γr dir logfile ∗ ownNumbers γr 1 ∗ isStart γr start ∗
+        ⌜∀ blk, start.blocks !! blk = (disk !! blk).map (recoverBlock recs blk)⌝ ∗
         [∗map] blk ↦ c ∈ disk, ownContents γr blk 1 none (recoverBlock recs blk c) }}
 
 end spec

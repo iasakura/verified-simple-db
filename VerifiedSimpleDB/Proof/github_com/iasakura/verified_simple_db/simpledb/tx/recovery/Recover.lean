@@ -255,18 +255,21 @@ theorem github_com.iasakura.verified_simple_db.simpledb.tx.recovery.Recover.wp_p
     wp_auto
     iapply wp_fupd
     wp_apply wp_Flush lm γ.log dir logfile lsn _ $$ [$HisLm $Hlsn] as #Hdurable
-    imod recoveryInv_init H $$ Hlog Hdurable Hblocks Hflushed' with ⟨%γr, %hγ, HI, Hnumbers, Hdisk⟩
+    imod recoveryInv_init H $$ Hlog Hdurable Hblocks Hflushed' with
+      ⟨%γr, %start, %hγ, HI, Hnumbers, #Hstart, %hblk, Hdisk⟩
     imod inv_alloc recN ⊤ (recoveryInv γr) $$ [HI] with #Hinv
     · inext; iexact HI
     imodintro
-    iapply HΦ $$ %γr
+    iapply HΦ $$ %γr %start
     subst hγ
     unfold isRecovery
-    iframe Hnumbers Hdisk
+    iframe Hnumbers Hstart Hdisk
     isplitr
     · ipureintro; rfl
+    isplitl
     · iexists log
       iframe HisLm HisBm Hinv Hzero
+    · ipureintro; exact hblk
 
 end proof
 

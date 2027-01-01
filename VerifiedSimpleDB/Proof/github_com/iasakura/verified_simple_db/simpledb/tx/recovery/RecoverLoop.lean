@@ -264,7 +264,9 @@ theorem recoveryInv_init {γ : BufferNames} {log : List Record} {recs fins : Lis
     ⊢ ownLog (GF := GF) γ.log (log ++ [LogRecord.checkpoint.encode]) -∗
       isDurable γ.log (log ++ [LogRecord.checkpoint.encode]) -∗
       ([∗map] blk ↦ h ∈ hs, ownBlock γ blk 1 h) -∗ □ ([∗map] blk ↦ h ∈ hs, isFlushed γ blk h) ==∗
-      ∃ γr : RecoveryNames, ⌜γr.buffer = γ⌝ ∗ recoveryInv γr ∗ ownNumbers γr 1 ∗
+      ∃ (γr : RecoveryNames) (start : Start), ⌜γr.buffer = γ⌝ ∗ recoveryInv γr ∗ ownNumbers γr 1 ∗
+        isStart γr start ∗
+        ⌜∀ blk, start.blocks !! blk = (disk !! blk).map (recoverBlock recs blk)⌝ ∗
         [∗map] blk ↦ c ∈ disk, ownContents γr blk 1 none (recoverBlock recs blk c) := by
   iintro Hlog #Hdurable Hblocks #Hflushed
   obtain ⟨start, hstart⟩ : ∃ start : Start, start = ⟨log ++ [LogRecord.checkpoint.encode],
@@ -298,6 +300,17 @@ theorem recoveryInv_init {γ : BufferNames} {log : List Record} {recs fins : Lis
     rw [hblocks]; simp [Option.map_map, Function.comp_def]
   have hwr : GMap.fmap (·.writer) blocks = GMap.fmap (fun _ => none) hs := GMap.ext fun blk => by
     rw [hblocks]; simp [Option.map_map, Function.comp_def]
+  have hblk : ∀ blk, start.blocks !! blk = (disk !! blk).map (recoverBlock recs blk) := fun blk => by
+    rw [hstart, GMap.lookup_fmap]
+    cases hc : disk !! blk with
+    | none =>
+      have hd := H.dom blk
+      rw [hc] at hd
+      have hn : hs !! blk = none := Option.not_isSome_iff_eq_none.mp (by rw [hd]; simp)
+      rw [hn]; rfl
+    | some c =>
+      obtain ⟨vs, v, hh, hv⟩ := H.last hc
+      rw [hh, Option.map_some, lastContents_concat, hv]; rfl
   imod ghost_map_alloc (∅ : GMap w64 TxState) with ⟨%γtxs, Htxs, -⟩
   imod ghost_map_alloc (GMap.fmap (fun _ : BlockHistory => (none : Option w64)) hs)
     with ⟨%γwriters, Hwriters, Hw⟩
@@ -320,9 +333,12 @@ theorem recoveryInv_init {γ : BufferNames} {log : List Record} {recs fins : Lis
     iapply (bigSepM_fmap _ _ _).1 $$ Hw
   ihave Hc := versions_ownContents hholds $$ H2 Hw
   imodintro
-  iexists γr
+  iexists γr, start
   isplitr
   · ipureintro; rw [hγ]
+  ihave #Hstart' : isStart γr start $$ []
+  · unfold isStart; subst hγ; iexact Hstart
+  iframe Hstart'
   isplitr [Hnumbers Hc]
   · unfold recoveryInv
     iexists ⟨[], ∅, blocks⟩, start
@@ -343,6 +359,8 @@ theorem recoveryInv_init {γ : BufferNames} {log : List Record} {recs fins : Lis
     iframe Hnumbers
     ipureintro
     intro t ht; cases ht
+  isplitr
+  · ipureintro; exact hblk
   · icases (BigSepM.bigSepM_impl_strong (M := GMap BlockId) (M₂ := GMap BlockId) (m₂ := disk)
       (Ψ := fun blk c => ownContents (GF := GF) γr blk 1 none (recoverBlock recs blk c)))
       $$ [Hc] with ⟨$, -⟩

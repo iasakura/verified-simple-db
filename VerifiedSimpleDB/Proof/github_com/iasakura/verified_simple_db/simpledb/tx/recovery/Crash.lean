@@ -134,14 +134,15 @@ variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
 variable [sem : go.Semantics]
 variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.Assumptions]
 
-/-- The files at any step of the program after `Recover`. A transaction whose `Commit` has returned
-has its commit record in the log on disk. -/
+/-- The files at any step of the program after `Recover`. `start` is the one of `Recover`, which has
+left `start.blocks`. A transaction whose `Commit` has returned has its commit record in the log on
+disk. -/
 theorem recovery_crash {lm bm : Loc} {γ : RecoveryNames} {dir logfile : GoString} :
     isRecovery (GF := GF) lm bm γ dir logfile ⊢ |={⊤,∅}=>
       ∃ (bs : DiskFile) (d : DiskState) (start : Start) (writes : w64 → GMap BlockId DiskBlock)
         (rs : List LogRecord) (disk : GMap BlockId DiskBlock),
         filePath dir logfile d↦{½} bs ∗ diskFiles gooseDiskGS (Qp.half 1) d (dataFile dir logfile) ∗
-        ⌜AtCrash dir logfile bs d start writes rs disk⌝ ∗
+        isStart γ start ∗ ⌜AtCrash dir logfile bs d start writes rs disk⌝ ∗
         ∀ (t : w64) (new : GMap BlockId DiskBlock), isCommitted γ t new -∗
           ⌜.commit t ∈ rs ∧ writes t = new⌝ := by
   unfold isRecovery
@@ -227,7 +228,7 @@ theorem recovery_crash {lm bm : Loc} {γ : RecoveryNames} {dir logfile : GoStrin
   have hcrash := Hwf.atCrash Hread (bs := fb ++ [cb]) hrs
     (.inr ⟨fb, cb, full, cur, rfl, hl.symm, Hblocks.1, Hblocks.2⟩) Hdisk hwritten hflushed hneed
   iexists fb ++ [cb], d, start, σ.writes, rs, _
-  iframe Hfile Hfiles
+  iframe Hfile Hfiles Hstart
   isplitr
   · ipureintro; exact hcrash
   iintro %t %new Hcommitted

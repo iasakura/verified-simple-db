@@ -171,6 +171,13 @@ instance (γ : RecoveryNames) (start : Start) : Persistent (isStart (GF := GF) �
   unfold isStart; infer_instance
 instance (γ : RecoveryNames) (start : Start) : Timeless (isStart (GF := GF) γ start) := by
   unfold isStart; infer_instance
+
+/-- `γ` has one `start`. So the `start` of `recovery_crash` is the one that `Recover` has returned. -/
+theorem isStart_agree {γ : RecoveryNames} {start start' : Start} :
+    ⊢ isStart (GF := GF) γ start -∗ isStart γ start' -∗ ⌜start = start'⌝ := by
+  unfold isStart
+  exact dghostVar_agree _ _ _ _ _
+
 instance (γ : RecoveryNames) (t : w64) : Timeless (unusedTx (GF := GF) γ t) := by
   unfold unusedTx; infer_instance
 instance (γ : RecoveryNames) (n : Nat) : Timeless (ownNumbers (GF := GF) γ n) := by

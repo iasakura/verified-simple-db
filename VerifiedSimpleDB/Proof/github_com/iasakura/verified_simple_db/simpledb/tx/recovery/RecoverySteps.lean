@@ -247,9 +247,9 @@ theorem recoveryInv_write {γ : RecoveryNames} {t : w64} {old : GMap BlockId Dis
   ihave %htx := ownRecovery_tx $$ H Ht
   ihave %hprefix := ownRecovery_lsn $$ H Hlsn
   ihave %hst : ⌜start = start'⌝ $$ [H]
-  · unfold ownRecovery isStart
+  · unfold ownRecovery
     iNamed H
-    iapply dghostVar_agree $$ Hstart Hstart'
+    iapply isStart_agree $$ Hstart Hstart'
   subst hst
   icases ownRecovery_write $$ H Hc with ⟨%b, %vs, %v, %hb, Hb, H⟩
   obtain ⟨hb, hv, rfl, hw⟩ := hb

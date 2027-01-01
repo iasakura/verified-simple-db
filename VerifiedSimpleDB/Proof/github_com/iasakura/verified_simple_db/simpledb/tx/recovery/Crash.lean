@@ -232,9 +232,9 @@ theorem recovery_crash {lm bm : Loc} {γ : RecoveryNames} {dir logfile : GoStrin
   isplitr
   · ipureintro; exact hcrash
   iintro %t %new Hcommitted
-  unfold isCommitted isStart isDurable
+  unfold isCommitted isDurable
   icases Hcommitted with ⟨%start', %rs', Hstart', Hdurable', Ht⟩
-  ihave %he := dghostVar_agree $$ Hstart Hstart'
+  ihave %he := isStart_agree $$ Hstart Hstart'
   subst he
   ihave %hp := mono_list_auth_lb_valid $$ HdurableL Hdurable'
   ihave %htx := ghost_map_lookup $$ Htxs Ht

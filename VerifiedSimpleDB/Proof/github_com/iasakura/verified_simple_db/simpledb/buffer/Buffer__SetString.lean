@@ -55,7 +55,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.SetString.
   icases ownBufferMgr_open hi $$ HR with ⟨-, Hb, Havail, Hblocks, Hflushed, Hpinned, HR⟩
   icases (ownBuffer_open _ _ _ _).1 $$ Hb with ⟨%p, %blk1, #Hfields, %Hblkeq, #Hlog, Hassigned, Hblk,
     Hpins, Htxnum, Hlsn, Hpage, Hunpinned⟩
-  icases isBuffer_open _ _ _ _ _ $$ Hfields with ⟨%fm, %lm, #fm, #lm, #contents, -⟩
+  icases isBuffer_open _ _ _ _ _ $$ Hfields with ⟨%fm, %lm, #fm, #lm, #contents, -, -, #Hinv⟩
 
   wp_auto
   wp_apply wp_SetString p s.page off str (by rw [Hwf.page_length _ _ hi]; word) $$ [$Hpage]
@@ -71,14 +71,15 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.SetString.
   ihave ⟨#Hlog', %Hle⟩ := isLSN_modify pg t (Hwf.lsn _ _ hi) $$ Hlog Hrs
   -- the block gets a new version
   iapply fupd_wp
-  rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
+  imod inv_acc_timeless (E := ⊤) (N := bufN) (by simp) $$ Hinv with ⟨HI, HcloseI⟩
   imod HAU with ⟨%vs', %v', Hblock, HcloseAU⟩
-  unfold ownBlock
-  ihave %Hlk := ghost_map_lookup $$ Hblocks Hblock
+  ihave %Hlk := ghost_map_lookup $$ Hblocks [Hblock]
+  · unfold ownBlock; iexact Hblock
   obtain ⟨rfl, rfl⟩ := List.append_singleton_inj.mp (Option.some.inj (hh.symm.trans Hlk))
-  imod ghost_map_update (vs ++ [v] ++ [⟨pg, t, rs⟩]) $$ Hblocks Hblock with ⟨Hblocks, Hblock⟩
+  imod bufferDiskInv_change ⟨pg, t, rs⟩ $$ HI Hblocks Hblock with ⟨HI, Hblocks, Hblock⟩
   rw [← hpg]
   imod HcloseAU $$ Hblock with HΦ
+  imod HcloseI $$ HI
   imodintro
   have Hwf' := Hwf.modify hi hblk hh hlen ht Hle
   ihave HR := HR $$ %(σ.modify i s blk (vs ++ [v]) pg t lsn rs) %(s.modify pg t lsn rs) %_ %_ %_ []

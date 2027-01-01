@@ -28,7 +28,9 @@ public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simp
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewFileMgr
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPage
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.NewPageFromBytes
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetRange
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetBytes
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__SetRange
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetInt
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__GetString
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.file.Page__SetBytes
@@ -75,6 +77,12 @@ theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetBytes : 
 
 theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetString : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetString.spec (GF := GF) (hG := hG) :=
   github_com.iasakura.verified_simple_db.simpledb.file.Page.GetString.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetBytes
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetRange : github_com.iasakura.verified_simple_db.simpledb.file.Page.GetRange.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.GetRange.wp_proof
+
+theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetRange : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetRange.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.file.Page.SetRange.wp_proof
 
 theorem github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetString : github_com.iasakura.verified_simple_db.simpledb.file.Page.SetString.spec (GF := GF) (hG := hG) :=
   github_com.iasakura.verified_simple_db.simpledb.file.Page.SetString.wp_proof github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetBytes

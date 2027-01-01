@@ -68,6 +68,20 @@ func (p *Page) SetString(offset uint64, s string) {
 	p.SetBytes(offset, []byte(s))
 }
 
+// GetRange returns a copy of the length bytes at offset, whatever they mean.
+// (Not in the book; the recovery manager saves with it what a change overwrites.)
+func (p *Page) GetRange(offset uint64, length uint64) []byte {
+	src := p.buf[offset : offset+length]
+	b := make([]byte, length)
+	copy(b, src)
+	return b
+}
+
+// SetRange writes the bytes b at offset, without their length.
+func (p *Page) SetRange(offset uint64, b []byte) {
+	copy(p.buf[offset:offset+uint64(len(b))], b)
+}
+
 // MaxLength returns the space a string of strlen bytes takes in a page. (The
 // book counts characters, at most bytesPerChar bytes each in its charset,
 // US-ASCII; a Go string's length is its number of bytes.)

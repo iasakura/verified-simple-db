@@ -37,7 +37,7 @@ abbrev github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.SetInt.spec
   uint.nat off + 8 ≤ diskBlockSize → t ≠ W64 0 →
     {{ isPkgInit (PROP := IProp GF) pkg ∗ ownPin γ b blk ∗ isLSN γ.log lsn rs }}
     <<{ ∀∀ (vs : BlockHistory) (v : BlockVersion), ownBlock γ blk 1 (vs ++ [v]) }>>
-      (App (App (App (App (Val (b @!! go.GoType.PointerType Buffer.ty @!! go!"SetInt")) (Val #off)) (Val #n)) (Val #t)) (Val #lsn)) @@ ∅
+      (App (App (App (App (Val (b @!! go.GoType.PointerType Buffer.ty @!! go!"SetInt")) (Val #off)) (Val #n)) (Val #t)) (Val #lsn)) @@ ↑bufN
     <<{ ownBlock γ blk 1 (vs ++ [v] ++
         [⟨updateBytes v.contents (uint.nat off) (encodeInt n), t, rs⟩]) }>>
     {{ RET #(); ownPin γ b blk }}

@@ -50,14 +50,17 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.wp_p
   ihave #Hnil' : isDurable γl [] $$ []
   · unfold isDurable; iexact Hnil
   obtain ⟨γ, hγ⟩ : ∃ γ : BufferNames, γ = ⟨γl, γblocks, γflushed, γpins⟩ := ⟨_, rfl⟩
-  imod inv_alloc bufN ⊤ (bufferDiskInv γ dir logfile) $$ [Hfiles Hflushed_i] with #Hinv
+  icases (ghostMapAuth_halves _ _).1 $$ Hblocks with ⟨Hblocks, Hblocks_i⟩
+  imod inv_alloc bufN ⊤ (bufferDiskInv γ dir logfile) $$ [Hfiles Hflushed_i Hblocks_i] with #Hinv
   · inext
     unfold bufferDiskInv
-    iexists d, _
+    iexists d, _, blocks
     subst hγ
-    iframe Hfiles Hflushed_i
+    iframe Hfiles Hflushed_i Hblocks_i
     isplitr
     · ipureintro; exact .initial Hblks
+    isplitr
+    · ipureintro; exact (BufferMgrState.Wf.initial [] (fun m hm => (Hblks m hm).2.2) Hb).flushed
     · iapply noLogs_initial (γ := ⟨γl, γblocks, γflushed, γpins⟩) blks $$ Hnil'
   ihave Hpinned : ownPinned γ [] $$ [Hpinned]
   · unfold ownPinned

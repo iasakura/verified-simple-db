@@ -19,8 +19,10 @@ public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simp
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr__findExistingBuffer
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr__tryToPin
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__GetInt
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__GetRange
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__GetString
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__SetInt
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__SetRange
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__SetString
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__assignToBlock
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer__flush
@@ -78,6 +80,19 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.wp_SetStri
     (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
     (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
     github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetString
+    github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.wp_setModified
+
+theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.wp_GetRange : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.GetRange.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.GetRange.wp_proof
+    (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
+    (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+    github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_GetRange
+
+theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.wp_SetRange : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.SetRange.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.SetRange.wp_proof
+    (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
+    (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+    github_com.iasakura.verified_simple_db.simpledb.file.Page.wp_SetRange
     github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.wp_setModified
 
 theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.wp_assignToBlock : github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.assignToBlock.spec (GF := GF) (hG := hG) :=

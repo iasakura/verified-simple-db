@@ -2,6 +2,9 @@
 module
 
 public import Perennial.Proof.ProofPrelude
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.buffer
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.file
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.log
 public import Perennial.Golang.Theory
 public import VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.simpledb.tx.recovery
 
@@ -15,6 +18,188 @@ namespace Perennial
 open Iris Iris.BI
 noncomputable section
 namespace github_com.iasakura.verified_simple_db.simpledb.tx.recovery
+
+namespace logRecord
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.Assumptions]
+
+noncomputable instance logRecord_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord where
+  typedPointstoDef l v dq := iprop(
+    "op" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"op" l) v.op' dq ∗
+    "txnum" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"txnum" l) v.txnum' dq ∗
+    "blk" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"blk" l) v.blk' dq ∗
+    "offset" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"offset" l) v.offset' dq ∗
+    "old" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"old" l) v.old' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance logRecord_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance logRecord_access_load_op (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"op" l) v.op' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"op" l) v.op' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_store_op (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (op' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"op" l) v.op' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"op" l) op' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with op' := op' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_load_txnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"txnum" l) v.txnum' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"txnum" l) v.txnum' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_store_txnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (txnum' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"txnum" l) v.txnum' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"txnum" l) txnum' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with txnum' := txnum' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_load_blk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"blk" l) v.blk' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"blk" l) v.blk' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_store_blk (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (blk' : _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"blk" l) v.blk' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"blk" l) blk' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with blk' := blk' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_load_offset (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"offset" l) v.offset' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"offset" l) v.offset' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_store_offset (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (offset' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"offset" l) v.offset' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"offset" l) offset' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with offset' := offset' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_load_old (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"old" l) v.old' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"old" l) v.old' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance logRecord_access_store_old (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (old' : GoSlice) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"old" l) v.old' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord go!"old" l) old' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with old' := old' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.logRecord) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end logRecord
+
+namespace RecoveryMgr
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.Assumptions]
+
+noncomputable instance RecoveryMgr_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr where
+  typedPointstoDef l v dq := iprop(
+    "lm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"lm" l) v.lm' dq ∗
+    "bm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"bm" l) v.bm' dq ∗
+    "txnum" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"txnum" l) v.txnum' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance RecoveryMgr_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance RecoveryMgr_access_load_lm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"lm" l) v.lm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"lm" l) v.lm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance RecoveryMgr_access_store_lm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (lm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"lm" l) v.lm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"lm" l) lm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lm' := lm' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance RecoveryMgr_access_load_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"bm" l) v.bm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"bm" l) v.bm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance RecoveryMgr_access_store_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (bm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"bm" l) v.bm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"bm" l) bm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with bm' := bm' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance RecoveryMgr_access_load_txnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"txnum" l) v.txnum' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"txnum" l) v.txnum' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance RecoveryMgr_access_store_txnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (txnum' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"txnum" l) v.txnum' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr go!"txnum" l) txnum' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with txnum' := txnum' } : github_com.iasakura.verified_simple_db.simpledb.tx.recovery.RecoveryMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end RecoveryMgr
 
 end github_com.iasakura.verified_simple_db.simpledb.tx.recovery
 end

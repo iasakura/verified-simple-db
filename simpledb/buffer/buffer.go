@@ -83,6 +83,23 @@ func (b *Buffer) SetString(offset uint64, s string, txnum uint64, lsn uint64) {
 	b.mu.Unlock()
 }
 
+// GetRange returns a copy of the length bytes at offset of the page. The buffer
+// must be pinned.
+func (b *Buffer) GetRange(offset uint64, length uint64) []byte {
+	b.mu.Lock()
+	bs := b.contents.GetRange(offset, length)
+	b.mu.Unlock()
+	return bs
+}
+
+// SetRange is SetInt for the bytes bs.
+func (b *Buffer) SetRange(offset uint64, bs []byte, txnum uint64, lsn uint64) {
+	b.mu.Lock()
+	b.contents.SetRange(offset, bs)
+	b.setModified(txnum, lsn)
+	b.mu.Unlock()
+}
+
 // setModified records a change of the page. mu is held.
 //
 // The book keeps the last LSN that is not negative, which is the largest one if

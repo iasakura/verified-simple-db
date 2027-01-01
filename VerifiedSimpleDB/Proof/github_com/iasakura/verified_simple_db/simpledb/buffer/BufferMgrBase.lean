@@ -16,11 +16,12 @@ Who owns what. `NewBufferMgr` takes the `1/2` of the files that `FileMgr` leaves
 callers.
 
 * The invariant `bufferDiskInv` holds the `1/2` of the files, at every step of the program. It
-  says that what the disk holds is the last version that was written to it, and that the log
-  records that this version needs are on disk.
-* The invariant of the mutex `mu` (`ownBufferMgr`) holds the buffers, the versions of all the
-  blocks, and one half of the list of the writes `γ.flushed`. So the thread that holds `mu`
-  knows that no other thread writes a block to disk.
+  says that what the disk holds is the last version that was written to it, that this is a version
+  of the block, and that the log records that it needs are on disk.
+* The invariant of the mutex `mu` (`ownBufferMgr`) holds the buffers.
+* Both have one half of the versions of all the blocks (`γ.blocks`), and one half of the list of the
+  writes (`γ.flushed`). So the thread that holds `mu` knows that no other thread changes a block or
+  writes one to disk.
 -/
 module
 
@@ -106,14 +107,17 @@ def isBlock (γ : BufferNames) (blk : BlockId) : IProp GF :=
 instance (γ : BufferNames) (blk : BlockId) :
     Persistent (isBlock (GF := GF) γ blk) := by unfold isBlock; infer_instance
 
-/-- What holds at every step of the program: what the disk holds of each block (`OnDisk`), and
-the records needed by the versions that were written to disk are on disk. -/
+/-- What holds at every step of the program: what the disk holds of each block (`OnDisk`), which is
+a version of the block (`Written`), and the records needed by the versions that were written to disk
+are on disk. -/
 def bufferDiskInv (γ : BufferNames) (dir logfile : GoString) : IProp GF :=
-  iprop(∃ (d : DiskState) (flushed : List FlushedBlock),
+  iprop(∃ (d : DiskState) (flushed : List FlushedBlock) (blocks : GMap BlockId BlockHistory),
     "Hfiles" ∷ diskFiles gooseDiskGS (Qp.half 1) d (dataFile dir logfile) ∗
     "%Hdisk" ∷ ⌜OnDisk dir logfile d flushed⌝ ∗
+    "%Hwritten" ∷ ⌜Written flushed blocks⌝ ∗
     "#Hlogs" ∷ ([∗list] f ∈ flushed, [∗list] v ∈ f.2, isDurable γ.log v.log) ∗
-    "Hflushed" ∷ monoListAuthOwn γ.flushed (Qp.half 1) flushed)
+    "Hflushed" ∷ monoListAuthOwn γ.flushed (Qp.half 1) flushed ∗
+    "Hblocks" ∷ ghostMapAuth γ.blocks (Qp.half 1) blocks)
 
 instance (γ : BufferNames) (dir logfile : GoString) :
     Timeless (bufferDiskInv (GF := GF) γ dir logfile) := by
@@ -161,7 +165,7 @@ def ownBufferMgr (bm : Loc) (γ : BufferNames) (dir logfile : GoString) (bufs : 
   iprop("Hbufs" ∷ ([∗list] s ∈ σ.bufs, ownBuffer γ dir logfile s) ∗
     "%Hptrs" ∷ ⌜σ.bufs.map (·.ptr) = bufs⌝ ∗
     "Havail" ∷ bm.[BufferMgr, go!"numAvailable"] ↦ W64 σ.available ∗
-    "Hblocks" ∷ ghostMapAuth γ.blocks 1 σ.blocks ∗
+    "Hblocks" ∷ ghostMapAuth γ.blocks (Qp.half 1) σ.blocks ∗
     "Hflushed" ∷ monoListAuthOwn γ.flushed (Qp.half 1) σ.flushed ∗
     "Hpinned" ∷ ownPinned γ bufs)
 
@@ -233,13 +237,13 @@ theorem ownBufferMgr_open {bm : Loc} {γ : BufferNames} {dir logfile : GoString}
     {σ : BufferMgrState} {i : Nat} {s : BufferState} (hi : σ.bufs[i]? = some s) :
     ownBufferMgr (GF := GF) bm γ dir logfile bufs σ ⊢ ⌜s.ptr ∈ bufs⌝ ∗
       ownBuffer γ dir logfile s ∗ bm.[BufferMgr, go!"numAvailable"] ↦ W64 σ.available ∗
-      ghostMapAuth γ.blocks 1 σ.blocks ∗ monoListAuthOwn γ.flushed (Qp.half 1) σ.flushed ∗
+      ghostMapAuth γ.blocks (Qp.half 1) σ.blocks ∗ monoListAuthOwn γ.flushed (Qp.half 1) σ.flushed ∗
       ownPinned γ bufs ∗
       ∀ (σ' : BufferMgrState) (s' : BufferState) (n : w64) (blocks : GMap BlockId BlockHistory)
         (flushed : List FlushedBlock),
         ⌜σ'.bufs = σ.bufs.set i s' ∧ s'.ptr = s.ptr ∧ W64 σ'.available = n ∧ σ'.blocks = blocks ∧
           σ'.flushed = flushed⌝ -∗ ownBuffer γ dir logfile s' -∗
-        bm.[BufferMgr, go!"numAvailable"] ↦ n -∗ ghostMapAuth γ.blocks 1 blocks -∗
+        bm.[BufferMgr, go!"numAvailable"] ↦ n -∗ ghostMapAuth γ.blocks (Qp.half 1) blocks -∗
         monoListAuthOwn γ.flushed (Qp.half 1) flushed -∗ ownPinned γ bufs -∗
         ownBufferMgr bm γ dir logfile bufs σ' := by
   unfold ownBufferMgr
@@ -387,6 +391,32 @@ theorem ownBufferMgr_isFlushed {bm : Loc} {γ : BufferNames} {dir logfile : GoSt
   iapply key
   imodintro
   iexact Hlb
+
+/-- The block `blk` gets a new version. -/
+theorem bufferDiskInv_change {γ : BufferNames} {dir logfile : GoString}
+    {blocks : GMap BlockId BlockHistory} {blk : BlockId} {h : BlockHistory} (v : BlockVersion) :
+    ⊢ bufferDiskInv (GF := GF) γ dir logfile -∗ ghostMapAuth γ.blocks (Qp.half 1) blocks -∗
+      ownBlock γ blk 1 h ==∗
+      bufferDiskInv γ dir logfile ∗
+      ghostMapAuth γ.blocks (Qp.half 1) (blocks.insert blk (h ++ [v])) ∗
+      ownBlock γ blk 1 (h ++ [v]) := by
+  unfold bufferDiskInv ownBlock
+  iintro ⟨%d, %flushed, %blocks', HI⟩ Hblocks Hblock
+  iNamedSuffix HI "_i"
+  ihave %Heq := ghostMapAuth_agree $$ Hblocks Hblocks_i
+  subst Heq
+  ihave %Hlk := ghost_map_lookup $$ Hblocks Hblock
+  ihave Hblocks := (ghostMapAuth_halves _ _).2 $$ [$Hblocks $Hblocks_i]
+  imod ghost_map_update (h ++ [v]) $$ Hblocks Hblock with ⟨Hblocks, Hblock⟩
+  icases (ghostMapAuth_halves _ _).1 $$ Hblocks with ⟨Hblocks, Hblocks_i⟩
+  imodintro
+  iframe Hblock
+  isplitl [Hfiles_i Hflushed_i Hblocks_i]
+  · iexists d, flushed, _
+    iframe Hfiles_i Hlogs_i Hflushed_i Hblocks_i
+    ipureintro
+    exact ⟨Hdisk_i, Hwritten_i.change Hlk v⟩
+  · iexact Hblocks
 
 /-- A buffer without pins can change its block. -/
 theorem ownPinned_update {γ : BufferNames} {bufs : List Loc} {b : Loc} {blk : Option BlockId}

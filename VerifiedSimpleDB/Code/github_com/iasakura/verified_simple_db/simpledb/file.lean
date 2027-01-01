@@ -437,11 +437,67 @@ noncomputable def Page.SetString.impl [GooseExts] [GoGlobalContext] : val :=
   (App (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Page.ty) go!"SetBytes"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Page.ty)))) (Var "p"))) (Var "$a0")) (Var "$a1")))))))))
   (Val #())))))
 
+/-- GetRange returns a copy of the length bytes at offset, whatever they mean.
+    (Not in the book; the recovery manager saves with it what a change overwrites.)
+
+    go: page.go:73:16 -/
+noncomputable def Page.GetRange.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "p"
+  (Lam "offset"
+  (Lam "length"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType Page.ty)))) (Var "p"))
+  (Let "length" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "length"))
+  (Let "offset" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "offset"))
+  (Let "$r0" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Page.ty go!"buf"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Page.ty)))) (Var "p"))))
+  (App (Val (GoInstruction (Slice (go.GoType.SliceType go.byte)))) (Pair (Pair (Var "$s") (App (Val (GoInstruction (Convert go.uint64 go.int))) (App (Val (GoInstruction (GoLoad go.uint64))) (Var "offset")))) (App (Val (GoInstruction (Convert go.uint64 go.int))) (App (Val (GoInstruction (GoOp GoPlus go.uint64))) (Pair (App (Val (GoInstruction (GoLoad go.uint64))) (Var "offset")) (App (Val (GoInstruction (GoLoad go.uint64))) (Var "length"))))))))
+  (Let "src" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (App (Val (GoInstruction (FuncResolve go.make2 [(go.GoType.SliceType go.byte)]))) (Val #())) (App (Val (GoInstruction (Convert go.uint64 go.int))) (App (Val (GoInstruction (GoLoad go.uint64))) (Var "length"))))
+  (Let "b" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "b"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "b"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "src"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1"))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "b") (Var "$r0")))))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "src") (Var "$r0")))))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "$res0")))))))
+
+/-- SetRange writes the bytes b at offset, without their length.
+
+    go: page.go:81:16 -/
+noncomputable def Page.SetRange.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "p"
+  (Lam "offset"
+  (Lam "b"
+  (Seq (App (Val exceptionDo)
+  (Let "p" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType Page.ty)))) (Var "p"))
+  (Let "b" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (Var "b"))
+  (Let "offset" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "offset"))
+  (App (Val doExecute)
+  (Let "$a0" (Let "$s" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (StructFieldRef Page.ty go!"buf"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Page.ty)))) (Var "p"))))
+  (App (Val (GoInstruction (Slice (go.GoType.SliceType go.byte)))) (Pair (Pair (Var "$s") (App (Val (GoInstruction (Convert go.uint64 go.int))) (App (Val (GoInstruction (GoLoad go.uint64))) (Var "offset")))) (App (Val (GoInstruction (Convert go.uint64 go.int))) (App (Val (GoInstruction (GoOp GoPlus go.uint64))) (Pair (App (Val (GoInstruction (GoLoad go.uint64))) (Var "offset")) (App (Val (GoInstruction (Convert go.int go.uint64))) (Let "$a0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "b"))
+  (App (App (Val (GoInstruction (FuncResolve go.len [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0"))))))))))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "b"))
+  (App (App (App (Val (GoInstruction (FuncResolve go.copy [(go.GoType.SliceType go.byte)]))) (Val #())) (Var "$a0")) (Var "$a1")))))))))
+  (Val #())))))
+
 /-- MaxLength returns the space a string of strlen bytes takes in a page. (The
     book counts characters, at most bytesPerChar bytes each in its charset,
     US-ASCII; a Go string's length is its number of bytes.)
 
-    go: page.go:74:6 -/
+    go: page.go:88:6 -/
 noncomputable def MaxLength.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "strlen"
   (Let "$res0" (App (Val (GoInstruction (GoAlloc go.uint64))) (App (Val (GoInstruction (GoZeroVal go.uint64))) (Val #())))
@@ -457,7 +513,7 @@ noncomputable def MaxLength.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- contents returns the page's bytes, for FileMgr.
 
-    go: page.go:79:16 -/
+    go: page.go:93:16 -/
 noncomputable def Page.contents.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "p"
   (Lam BAnon
@@ -608,12 +664,14 @@ class Page.TypeAssumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [GoSem
   get_buf : ∀ (x : Page), go.IsGoStepPureDetTagged under (StructFieldGet Page.underlying go!"buf") #x (Val #(x.buf'))
   set_buf : ∀ (x : Page) (y : GoSlice), go.IsGoStepPureDetTagged under (StructFieldSet Page.underlying go!"buf") (PairV #x #y) (Val #(({ x with buf' := y } : Page)))
   method_set : go.MethodSetIs Page.ty []
-  ptr_method_set : go.MethodSetIs (go.GoType.PointerType Page.ty) [(go!"GetBytes", (some (go.signature.Signature [go.uint64] false [(go.GoType.SliceType go.byte)]))), (go!"GetInt", (some (go.signature.Signature [go.uint64] false [go.uint64]))), (go!"GetString", (some (go.signature.Signature [go.uint64] false [go.string]))), (go!"SetBytes", (some (go.signature.Signature [go.uint64, (go.GoType.SliceType go.byte)] false []))), (go!"SetInt", (some (go.signature.Signature [go.uint64, go.uint64] false []))), (go!"SetString", (some (go.signature.Signature [go.uint64, go.string] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/file.contents", (some (go.signature.Signature [] false [(go.GoType.SliceType go.byte)])))]
+  ptr_method_set : go.MethodSetIs (go.GoType.PointerType Page.ty) [(go!"GetBytes", (some (go.signature.Signature [go.uint64] false [(go.GoType.SliceType go.byte)]))), (go!"GetInt", (some (go.signature.Signature [go.uint64] false [go.uint64]))), (go!"GetRange", (some (go.signature.Signature [go.uint64, go.uint64] false [(go.GoType.SliceType go.byte)]))), (go!"GetString", (some (go.signature.Signature [go.uint64] false [go.string]))), (go!"SetBytes", (some (go.signature.Signature [go.uint64, (go.GoType.SliceType go.byte)] false []))), (go!"SetInt", (some (go.signature.Signature [go.uint64, go.uint64] false []))), (go!"SetRange", (some (go.signature.Signature [go.uint64, (go.GoType.SliceType go.byte)] false []))), (go!"SetString", (some (go.signature.Signature [go.uint64, go.string] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/file.contents", (some (go.signature.Signature [] false [(go.GoType.SliceType go.byte)])))]
   ptr_GetBytes_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"GetBytes" Page.GetBytes.impl
   ptr_GetInt_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"GetInt" Page.GetInt.impl
+  ptr_GetRange_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"GetRange" Page.GetRange.impl
   ptr_GetString_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"GetString" Page.GetString.impl
   ptr_SetBytes_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"SetBytes" Page.SetBytes.impl
   ptr_SetInt_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"SetInt" Page.SetInt.impl
+  ptr_SetRange_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"SetRange" Page.SetRange.impl
   ptr_SetString_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"SetString" Page.SetString.impl
   ptr_contents_unfold : MethodUnfold (go.GoType.PointerType Page.ty) go!"contents" Page.contents.impl
 
@@ -625,9 +683,11 @@ attribute [instance] Page.TypeAssumptions.type_repr
   Page.TypeAssumptions.ptr_method_set
   Page.TypeAssumptions.ptr_GetBytes_unfold
   Page.TypeAssumptions.ptr_GetInt_unfold
+  Page.TypeAssumptions.ptr_GetRange_unfold
   Page.TypeAssumptions.ptr_GetString_unfold
   Page.TypeAssumptions.ptr_SetBytes_unfold
   Page.TypeAssumptions.ptr_SetInt_unfold
+  Page.TypeAssumptions.ptr_SetRange_unfold
   Page.TypeAssumptions.ptr_SetString_unfold
   Page.TypeAssumptions.ptr_contents_unfold
 

@@ -86,6 +86,10 @@ structure BufferState.Holds (s : BufferState) (blk : BlockId) (h : BlockHistory)
   or the version was written to disk before. -/
   log : s.txnum ≠ W64 0 → ∀ v ∈ h, v.log <+: s.log ∨ ∃ h', (blk, h') ∈ flushed ∧ v ∈ h'
 
+/-- What was written to disk of a block was one of its versions, which come after the others. -/
+def Written (flushed : List FlushedBlock) (blocks : GMap BlockId BlockHistory) : Prop :=
+  ∀ blk h, (blk, h) ∈ flushed → ∃ h', blocks !! blk = some h' ∧ h <+: h'
+
 structure BufferMgrState.Wf (σ : BufferMgrState) : Prop where
   holds : ∀ (i : Nat) s blk, σ.bufs[i]? = some s → s.blk = some blk →
     ∃ h, σ.blocks !! blk = some h ∧ s.Holds blk h σ.flushed
@@ -98,7 +102,7 @@ structure BufferMgrState.Wf (σ : BufferMgrState) : Prop where
   /-- The last version of a block is on disk, or in a modified buffer. -/
   current : ∀ blk h, σ.blocks !! blk = some h → (blk, h) ∈ σ.flushed ∨
     ∃ (i : Nat) (s : BufferState), σ.bufs[i]? = some s ∧ s.blk = some blk ∧ s.txnum ≠ W64 0
-  flushed : ∀ blk h, (blk, h) ∈ σ.flushed → ∃ h', σ.blocks !! blk = some h' ∧ h <+: h'
+  flushed : Written σ.flushed σ.blocks
   /-- Every block was on disk from the start. -/
   written : ∀ blk h, σ.blocks !! blk = some h → ∃ h', (blk, h') ∈ σ.flushed
   length : ∀ blk h v, σ.blocks !! blk = some h → v ∈ h → v.contents.length = diskBlockSize
@@ -113,6 +117,17 @@ def OnDisk (dir logfile : GoString) (d : DiskState) (flushed : List FlushedBlock
   ∀ blk h, (blk, h) ∈ flushed → dataFile dir logfile (filePath dir blk.Filename') ∧
     ∃ vs v, (blk, vs ++ [v]) ∈ flushed ∧ blockOnDisk dir d blk = some v.contents ∧
       ∀ h', (blk, h') ∈ flushed → h' <+: vs ++ [v]
+
+theorem Written.change {flushed : List FlushedBlock} {blocks : GMap BlockId BlockHistory}
+    (H : Written flushed blocks) {blk : BlockId} {h : BlockHistory} (hh : blocks !! blk = some h)
+    (v : BlockVersion) : Written flushed (blocks.insert blk (h ++ [v])) := fun blk' h' hf => by
+  obtain ⟨h1, hh1, hp⟩ := H _ _ hf
+  rw [GMap.lookup_insert_eq_iff]
+  split
+  · rename_i e; subst e
+    obtain rfl := Option.some.inj (hh.symm.trans hh1)
+    exact ⟨_, rfl, hp.trans (List.prefix_append _ _)⟩
+  · exact ⟨h1, hh1, hp⟩
 
 /-! ## The operations on the state -/
 

@@ -6,3 +6,4 @@ public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simp
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.log
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.tx.concurrency
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.tx.recovery

@@ -199,13 +199,79 @@ noncomputable def Buffer.SetString.impl [GooseExts] [GoGlobalContext] : val :=
   (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Lock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Val #()))))))))))
   (Val #())))))))
 
+/-- GetRange returns a copy of the length bytes at offset of the page. The buffer
+    must be pinned.
+
+    go: buffer.go:88:18 -/
+noncomputable def Buffer.GetRange.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "b"
+  (Lam "offset"
+  (Lam "length"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "b" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType Buffer.ty)))) (Var "b"))
+  (Let "length" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "length"))
+  (Let "offset" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "offset"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "offset"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "length"))
+  (App (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.Page.ty) go!"GetRange"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.Page.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"contents"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Var "$a0")) (Var "$a1"))))
+  (Let "bs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (App (Val (GoInstruction (GoZeroVal (go.GoType.SliceType go.byte)))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "bs"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Unlock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore (go.GoType.SliceType go.byte)))) (Pair (Var "bs") (Var "$r0")))))))))
+  (App (Val doExecute)
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Lock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Val #()))))))))
+  (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "$res0")))))))
+
+/-- SetRange is SetInt for the bytes bs.
+
+    go: buffer.go:96:18 -/
+noncomputable def Buffer.SetRange.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "b"
+  (Lam "offset"
+  (Lam "bs"
+  (Lam "txnum"
+  (Lam "lsn"
+  (Seq (App (Val exceptionDo)
+  (Let "b" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType Buffer.ty)))) (Var "b"))
+  (Let "lsn" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "lsn"))
+  (Let "txnum" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "txnum"))
+  (Let "bs" (App (Val (GoInstruction (GoAlloc (go.GoType.SliceType go.byte)))) (Var "bs"))
+  (Let "offset" (App (Val (GoInstruction (GoAlloc go.uint64))) (Var "offset"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doExecute)
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Unlock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Val #())))))
+  (App (Val doExecute)
+  (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "txnum"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "lsn"))
+  (App (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType Buffer.ty) go!"setModified"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))) (Var "$a0")) (Var "$a1"))))))))
+  (App (Val doExecute)
+  (Let "$a0" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "offset"))
+  (Let "$a1" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType go.byte)))) (Var "bs"))
+  (App (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.Page.ty) go!"SetRange"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.Page.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"contents"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Var "$a0")) (Var "$a1"))))))))
+  (App (Val doExecute)
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Lock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef Buffer.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType Buffer.ty)))) (Var "b"))))) (Val #()))))))))))
+  (Val #())))))))
+
 /-- setModified records a change of the page. mu is held.
 
     The book keeps the last LSN that is not negative, which is the largest one if
     the changes of a page come in the order of their log records. Here lsn is the
     largest one in any order.
 
-    go: buffer.go:91:18 -/
+    go: buffer.go:108:18 -/
 noncomputable def Buffer.setModified.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "txnum"
@@ -229,7 +295,7 @@ noncomputable def Buffer.setModified.impl [GooseExts] [GoGlobalContext] : val :=
 /-- assignToBlock writes the page to its block, if it has changed, and reads blk
     into it. mu is held, and the buffer is not pinned.
 
-    go: buffer.go:100:18 -/
+    go: buffer.go:117:18 -/
 noncomputable def Buffer.assignToBlock.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam "blk"
@@ -256,7 +322,7 @@ noncomputable def Buffer.assignToBlock.impl [GooseExts] [GoGlobalContext] : val 
 /-- flush writes the page to its block, if it has changed, after the log records
     of the changes. mu is held.
 
-    go: buffer.go:109:18 -/
+    go: buffer.go:126:18 -/
 noncomputable def Buffer.flush.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "b"
   (Lam BAnon
@@ -732,10 +798,12 @@ class Buffer.TypeAssumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [GoS
   get_lsn : ∀ (x : Buffer), go.IsGoStepPureDetTagged under (StructFieldGet Buffer.underlying go!"lsn") #x (Val #(x.lsn'))
   set_lsn : ∀ (x : Buffer) (y : w64), go.IsGoStepPureDetTagged under (StructFieldSet Buffer.underlying go!"lsn") (PairV #x #y) (Val #(({ x with lsn' := y } : Buffer)))
   method_set : go.MethodSetIs Buffer.ty []
-  ptr_method_set : go.MethodSetIs (go.GoType.PointerType Buffer.ty) [(go!"GetInt", (some (go.signature.Signature [go.uint64] false [go.uint64]))), (go!"GetString", (some (go.signature.Signature [go.uint64] false [go.string]))), (go!"SetInt", (some (go.signature.Signature [go.uint64, go.uint64, go.uint64, go.uint64] false []))), (go!"SetString", (some (go.signature.Signature [go.uint64, go.string, go.uint64, go.uint64] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.assignToBlock", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.flush", (some (go.signature.Signature [] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.setModified", (some (go.signature.Signature [go.uint64, go.uint64] false [])))]
+  ptr_method_set : go.MethodSetIs (go.GoType.PointerType Buffer.ty) [(go!"GetInt", (some (go.signature.Signature [go.uint64] false [go.uint64]))), (go!"GetRange", (some (go.signature.Signature [go.uint64, go.uint64] false [(go.GoType.SliceType go.byte)]))), (go!"GetString", (some (go.signature.Signature [go.uint64] false [go.string]))), (go!"SetInt", (some (go.signature.Signature [go.uint64, go.uint64, go.uint64, go.uint64] false []))), (go!"SetRange", (some (go.signature.Signature [go.uint64, (go.GoType.SliceType go.byte), go.uint64, go.uint64] false []))), (go!"SetString", (some (go.signature.Signature [go.uint64, go.string, go.uint64, go.uint64] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.assignToBlock", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.flush", (some (go.signature.Signature [] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.setModified", (some (go.signature.Signature [go.uint64, go.uint64] false [])))]
   ptr_GetInt_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"GetInt" Buffer.GetInt.impl
+  ptr_GetRange_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"GetRange" Buffer.GetRange.impl
   ptr_GetString_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"GetString" Buffer.GetString.impl
   ptr_SetInt_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"SetInt" Buffer.SetInt.impl
+  ptr_SetRange_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"SetRange" Buffer.SetRange.impl
   ptr_SetString_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"SetString" Buffer.SetString.impl
   ptr_assignToBlock_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"assignToBlock" Buffer.assignToBlock.impl
   ptr_flush_unfold : MethodUnfold (go.GoType.PointerType Buffer.ty) go!"flush" Buffer.flush.impl
@@ -764,8 +832,10 @@ attribute [instance] Buffer.TypeAssumptions.type_repr
   Buffer.TypeAssumptions.method_set
   Buffer.TypeAssumptions.ptr_method_set
   Buffer.TypeAssumptions.ptr_GetInt_unfold
+  Buffer.TypeAssumptions.ptr_GetRange_unfold
   Buffer.TypeAssumptions.ptr_GetString_unfold
   Buffer.TypeAssumptions.ptr_SetInt_unfold
+  Buffer.TypeAssumptions.ptr_SetRange_unfold
   Buffer.TypeAssumptions.ptr_SetString_unfold
   Buffer.TypeAssumptions.ptr_assignToBlock_unfold
   Buffer.TypeAssumptions.ptr_flush_unfold

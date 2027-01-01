@@ -47,6 +47,13 @@ integer at `off` is its length, and its bytes follow. -/
 def bytesAt (bs : List w8) (off : Nat) : List w8 :=
   subslice (off + 8) (off + 8 + uint.nat (intAt bs off)) bs
 
+/-- The `len` bytes at position `off` of the page contents `bs` (`GetRange`). -/
+def rangeAt (bs : List w8) (off len : Nat) : List w8 := subslice off (off + len) bs
+
+@[len] theorem rangeAt_length (bs : List w8) (off len : Nat) (h : off + len ≤ bs.length) :
+    (rangeAt bs off len).length = len := by
+  simp only [rangeAt, subslice, List.length_drop, List.length_take]; omega
+
 theorem subslice_append_mid {A : Type} (a e r : List A) :
     subslice a.length (a.length + e.length) (a ++ e ++ r) = e := by
   simp [subslice, List.take_append]

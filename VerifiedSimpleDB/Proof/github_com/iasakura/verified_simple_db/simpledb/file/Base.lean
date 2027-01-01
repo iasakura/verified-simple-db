@@ -102,6 +102,23 @@ theorem slice_bounds (len lo l : w64) (n : Nat)
   simp only [sint.nat] at h
   refine ⟨⟨by word, by word, by word⟩, by word, by word⟩
 
+/-! ## Blocks as keys of maps -/
+
+instance [GooseExts] : DecidableEq BlockId := fun _ _ => Classical.propDecidable _
+
+theorem blockId_ext [GooseExts] {b b' : BlockId} (h1 : b.Filename' = b'.Filename')
+    (h2 : uint.nat b.Number' = uint.nat b'.Number') : b = b' := by
+  obtain ⟨f, n⟩ := b; obtain ⟨f', n'⟩ := b'
+  obtain rfl : f = f' := h1
+  obtain rfl : n = n' := BitVec.eq_of_toNat_eq h2
+  rfl
+
+instance [GooseExts] : Pos.Countable BlockId :=
+  .ofInjective (fun b => Pos.Countable.encode (b.Filename', b.Number')) fun a b h => by
+    have h := Pos.encode_inj h
+    simp only [Prod.mk.injEq] at h
+    exact blockId_ext h.1 (congrArg uint.nat h.2)
+
 section wps
 variable [GooseExts] [GooseSemantics] [GooseInterp]
 variable [go_gctx : GoGlobalContext]
@@ -115,6 +132,42 @@ instance isPkgInit_inst :
 instance get_isPkgInit_wf_inst :
     GetIsPkgInitWf (IProp GF) pkg_id.github_com.iasakura.verified_simple_db.simpledb.file :=
   build_get_is_pkg_init_wf
+
+include hG in
+/-- Different blocks are different Go values. (Not an instance: `go.IntoValInj` does not mention
+`GF`.) -/
+theorem intoValInj_blockId : go.IntoValInj BlockId where
+  intoVal_inj a b heq := by
+    -- the fields of equal values are equal
+    have hf := (BlockId.TypeAssumptions.get_Filename a).isGoStep_det_internal.isGoStep_pure_det
+    have hf' := (BlockId.TypeAssumptions.get_Filename b).isGoStep_det_internal.isGoStep_pure_det
+    rw [heq, hf'] at hf
+    have hn := (BlockId.TypeAssumptions.get_Number a).isGoStep_det_internal.isGoStep_pure_det
+    have hn' := (BlockId.TypeAssumptions.get_Number b).isGoStep_det_internal.isGoStep_pure_det
+    rw [heq, hn'] at hn
+    have h1 : Val #(a.Filename') = Val #(b.Filename') := (congrFun hf (Val #(b.Filename'))).mp rfl
+    have h2 : Val #(a.Number') = Val #(b.Number') := (congrFun hn (Val #(b.Number'))).mp rfl
+    exact blockId_ext (go.intoVal_inj (Expr.Val.inj h1))
+      (congrArg uint.nat (go.intoVal_inj (Expr.Val.inj h2)))
+
+/-- A block can be the key of a Go map: comparing blocks is equality. -/
+instance safeMapKey_blockId (k : BlockId) :
+    SafeMapKey (GF := GF) (keys := mapKeys_all BlockId) BlockId.ty k where
+  key_ok := trivial
+  wp_go_eq_map_key k' _ s E Φ := by
+    iintro HΦ
+    rcases k with ⟨f1, n1⟩; rcases k' with ⟨f2, n2⟩
+    wp_auto
+    by_cases hf : f1 = f2
+    · subst hf
+      wp_auto
+      by_cases hn : n1 = n2
+      · subst hn; simp only [_root_.decide_true]; iapply HΦ
+      · rw [_root_.decide_eq_false hn]
+        simp only [BlockId.mk.injEq, _root_.true_and, _root_.decide_eq_false hn]
+        iapply HΦ
+    · simp only [BlockId.mk.injEq, hf, _root_.false_and, _root_.decide_false]
+      wp_auto; iapply HΦ
 
 /-- The page at `p` holds the bytes `bs`: its field `buf` is a slice that owns them. -/
 def ownPage (p : Loc) (bs : List w8) : IProp GF :=

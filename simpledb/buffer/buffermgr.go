@@ -25,6 +25,7 @@ type BufferMgr struct {
 	bufferpool   []*Buffer
 	numAvailable uint64        // the number of buffers that are not pinned
 	maxWait      time.Duration // maxWait, except in tests
+	fm           *file.FileMgr
 }
 
 // NewBufferMgr returns a buffer manager with numbuffs buffers.
@@ -40,7 +41,20 @@ func NewBufferMgr(fm *file.FileMgr, lm *log.LogMgr, numbuffs uint64) *BufferMgr 
 		bufferpool:   bufferpool,
 		numAvailable: numbuffs,
 		maxWait:      maxWait,
+		fm:           fm,
 	}
+}
+
+// Append adds a block of zeros at the end of the file filename, and returns it.
+//
+// The book's Transaction calls the Append of the file manager. Here the buffer
+// manager does, while it holds mu: mu protects the versions of all blocks (in the
+// proof), and the new block gets its first one.
+func (bm *BufferMgr) Append(filename string) file.BlockId {
+	bm.mu.Lock()
+	blk := bm.fm.Append(filename)
+	bm.mu.Unlock()
+	return blk
 }
 
 // Available returns the number of buffers that are not pinned.

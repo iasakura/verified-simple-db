@@ -11,6 +11,7 @@ public import Perennial.Proof.internal.sync.Link
 public import Perennial.Proof.sync.Link
 public import Perennial.Proof.time.Link
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.log.Link
+public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr__Append
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr__Available
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr__FlushAll
 public import VerifiedSimpleDB.Proof.github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr__Pin
@@ -121,6 +122,12 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.wp_Avai
   github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Available.wp_proof
     (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
     (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+
+theorem github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.wp_Append : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Append.spec (GF := GF) (hG := hG) :=
+  github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Append.wp_proof
+    (sync.Mutex.Lock.wp_proof internal.sync.Mutex.wp_Lock)
+    (sync.Mutex.Unlock.wp_proof internal.sync.Mutex.wp_Unlock)
+    github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.wp_Append
 
 theorem github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.wp_FlushAll : github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.FlushAll.spec (GF := GF) (hG := hG) :=
   github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.FlushAll.wp_proof

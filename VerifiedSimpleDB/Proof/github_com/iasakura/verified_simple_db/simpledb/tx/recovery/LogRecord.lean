@@ -80,12 +80,13 @@ def recoverBlock : List LogRecord → BlockId → DiskBlock → DiskBlock
 
 /-- The contents of the block `blk` after the transactions with a commit record in `rs`: `writes t`
 are the blocks that the transaction `t` has changed, with their contents at its commit, and `start`
-are the contents of the blocks before all transactions. -/
+are the contents of the blocks before all transactions. A block that is not in `start` was added
+later, with zeros. -/
 def committedBlock (start : GMap BlockId DiskBlock) (writes : w64 → GMap BlockId DiskBlock)
-    (rs : List LogRecord) (blk : BlockId) : Option DiskBlock :=
+    (rs : List LogRecord) (blk : BlockId) : DiskBlock :=
   rs.foldl (fun c r => match r with
-    | .commit t => (writes t !! blk).or c
-    | _ => c) (start !! blk)
+    | .commit t => (writes t !! blk).getD c
+    | _ => c) ((start !! blk).getD zeroBlock)
 
 /-! ## Bytes -/
 
@@ -383,9 +384,23 @@ theorem filter_concat {rs : List LogRecord} {r : LogRecord} {t : w64} {us : List
 theorem committedBlock_append (start : GMap BlockId DiskBlock)
     (writes : w64 → GMap BlockId DiskBlock) (rs : List LogRecord) (r : LogRecord) (blk : BlockId) :
     committedBlock start writes (rs ++ [r]) blk = match r with
-      | .commit t => (writes t !! blk).or (committedBlock start writes rs blk)
+      | .commit t => (writes t !! blk).getD (committedBlock start writes rs blk)
       | _ => committedBlock start writes rs blk := by
   cases r <;> simp [committedBlock]
+
+/-- A block that no transaction has changed for good -/
+theorem committedBlock_none {start : GMap BlockId DiskBlock}
+    {writes : w64 → GMap BlockId DiskBlock} {rs : List LogRecord} {blk : BlockId}
+    (h : ∀ t, .commit t ∈ rs → writes t !! blk = none) :
+    committedBlock start writes rs blk = (start !! blk).getD zeroBlock := by
+  unfold committedBlock
+  generalize (start !! blk).getD zeroBlock = c
+  induction rs generalizing c with
+  | nil => rfl
+  | cons r rs ih =>
+    have ih := fun c => ih (fun t ht => h t (List.mem_cons_of_mem _ ht)) c
+    cases r <;> simp only [List.foldl_cons, ih]
+    rw [h _ List.mem_cons_self]; rfl
 
 /-- Only the blocks of the transactions with a commit record matter. -/
 theorem committedBlock_congr {start : GMap BlockId DiskBlock}
@@ -393,7 +408,7 @@ theorem committedBlock_congr {start : GMap BlockId DiskBlock}
     (h : ∀ t, .commit t ∈ rs → writes' t = writes t) :
     committedBlock start writes' rs blk = committedBlock start writes rs blk := by
   unfold committedBlock
-  generalize start !! blk = c
+  generalize (start !! blk).getD zeroBlock = c
   induction rs generalizing c with
   | nil => rfl
   | cons r rs ih =>

@@ -36,7 +36,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Availab
     github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Available.spec (GF := GF) (hG := hG) := fun bm γ dir logfile => by
   wp_start as #Hbm
   unfold isBufferMgr
-  icases Hbm with ⟨%mu, %cond, %bufs, %maxWait, %γm, Hbm⟩
+  icases Hbm with ⟨%mu, %cond, %bufs, %maxWait, %γm, %fm, Hbm⟩
   iNamed Hbm
   wp_auto
   unfold isBufferLock

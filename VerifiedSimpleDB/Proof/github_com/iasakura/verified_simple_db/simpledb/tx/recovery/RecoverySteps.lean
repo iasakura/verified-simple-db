@@ -35,7 +35,7 @@ theorem RecoveryState.Readable.append {σ : RecoveryState} {start : Start} (H : 
     rcases List.mem_append.mp hr' with h | h
     · exact H.fits _ h
     · rw [List.mem_singleton.mp h]; exact hr
-  blocks := fun blk => (hb blk).trans (H.blocks blk)
+  blocks := fun blk h => (hb blk).trans (H.blocks blk h)
 
 theorem isSome_insert {V : Type} {blocks : GMap BlockId V} {blk : BlockId} {b : V}
     (hb : blocks !! blk = some b) (b' : V) (blk' : BlockId) :
@@ -51,7 +51,7 @@ theorem RecoveryState.Readable.insert {σ : RecoveryState} {start : Start} (H : 
     RecoveryState.Readable ⟨σ.records, txs, σ.blocks.insert blk b'⟩ start where
   checkpoint := H.checkpoint
   fits := H.fits
-  blocks := fun blk' => (isSome_insert hb b' blk').trans (H.blocks blk')
+  blocks := fun blk' h => (isSome_insert hb b' blk').trans (H.blocks blk' h)
 
 /-- A record that is in the log up to `l` -/
 theorem mem_of_logWith {start : Start} {rs rs' : List LogRecord} {r : LogRecord}
@@ -131,6 +131,110 @@ theorem isRecoveryMgr_length {rm : Loc} {γ : RecoveryNames} {t : w64} {blk : Bl
   imodintro
   iframe Hc
   ipureintro; exact hlen
+
+/-- The ownership of a block can be divided, and put together again. -/
+theorem ownContents_divide {γ : RecoveryNames} {blk : BlockId} {q1 q2 : Qp} {w : Option w64}
+    {c : DiskBlock} :
+    ownContents (GF := GF) γ blk (q1 + q2) w c ⊣⊢ ownContents γ blk q1 w c ∗ ownContents γ blk q2 w c := by
+  have hhalf : (q1 + q2).half = q1.half + q2.half := by
+    apply Subtype.ext
+    show (q1.val + q2.val) / 2 = q1.val / 2 + q2.val / 2
+    grind
+  have h1 := fun h : BlockHistory =>
+    (ghostMapElem_fractional (GF := GF) blk γ.buffer.blocks h).fractional q1.half q2.half
+  have h2 := (ghostMapElem_fractional (GF := GF) blk γ.writers w).fractional q1 q2
+  unfold ownContents ownBlock
+  rw [hhalf]
+  constructor
+  · iintro ⟨%vs, %v, Hb, %hc, Hw⟩
+    icases (h1 _).1 $$ Hb with ⟨Hb1, Hb2⟩
+    icases h2.1 $$ Hw with ⟨Hw1, Hw2⟩
+    isplitl [Hb1 Hw1]
+    · iexists vs, v; iframe Hb1 Hw1; ipureintro; exact hc
+    · iexists vs, v; iframe Hb2 Hw2; ipureintro; exact hc
+  · iintro ⟨⟨%vs, %v, Hb1, %hc, Hw1⟩, ⟨%vs', %v', Hb2, -, Hw2⟩⟩
+    ihave %he := ghostMapElem_agree $$ Hb1 Hb2
+    rw [← he]
+    iexists vs, v
+    isplitl [Hb1 Hb2]
+    · iapply (h1 _).2; iframe Hb1 Hb2
+    isplitr
+    · ipureintro; exact hc
+    · iapply h2.2; iframe Hw1 Hw2
+
+/-- A block that the buffer manager has added to a file. From then on, transactions can change it. -/
+theorem recoveryInv_newBlock {γ : RecoveryNames} {blk : BlockId} :
+    ⊢ recoveryInv (GF := GF) γ -∗ ownBlock γ.buffer blk 1 [.initial zeroBlock] -∗
+      isFlushed γ.buffer blk [.initial zeroBlock] ==∗
+      recoveryInv γ ∗ ownContents γ blk 1 none zeroBlock := by
+  unfold recoveryInv ownRecovery
+  iintro ⟨%σ, %start, ⟨%Hwf, %Hread⟩, H⟩ Hb #Hfl
+  iNamed H
+  cases e : σ.blocks !! blk with
+  | some b =>
+    iexfalso
+    have hv : GMap.fmap (·.versions) σ.blocks !! blk = some b.versions := by simp [e]
+    icases BigSepM.bigSepM_lookup_acc hv $$ Hversions with ⟨Hb', -⟩
+    unfold ownBlock
+    ihave %hval := ghostMapElem_valid_2 $$ Hb Hb'
+    exact absurd (DFrac.valid_own_op hval.1) (by
+      have h1 : (1 : Qp).val = 1 := rfl
+      have h2 := (Qp.half 1).2
+      grind)
+  | none =>
+    have hstart : start.blocks !! blk = none := by
+      cases h : start.blocks !! blk with
+      | none => rfl
+      | some c => have := Hread.blocks blk (by rw [h]; rfl); rw [e] at this; cases this
+    imod ghost_map_insert blk (none : Option w64) (by simp [e]) $$ Hwriters with ⟨Hwriters, Hw⟩
+    unfold ownBlock
+    icases (ghostMapElem_halves _ _ _).1 $$ Hb with ⟨Hb, Hb'⟩
+    imodintro
+    isplitr [Hb' Hw]
+    · iexists ⟨σ.records, σ.txs, σ.blocks.insert blk
+        ⟨[.initial zeroBlock], [.initial zeroBlock], none⟩⟩, start
+      isplitr
+      · ipureintro
+        refine ⟨Hwf.newBlock e hstart, Hread.checkpoint, Hread.fits, fun blk' h => ?_⟩
+        show ((σ.blocks.insert blk _) !! blk').isSome
+        rw [GMap.lookup_insert_eq_iff]
+        split
+        · rfl
+        · exact Hread.blocks _ h
+      simp only [GMap.fmap_insert]
+      iframe Hstart Hdurable Hlog Htxs Hwriters Hnumbers
+      have h1 : GMap.fmap (·.versions) σ.blocks !! blk = none := by simp [e]
+      have h2 : GMap.fmap (·.flushed) σ.blocks !! blk = none := by simp [e]
+      isplitl
+      · iapply (BigSepM.bigSepM_insert h1).2
+        iframe Hb Hversions
+      · iapply (BigSepM.bigSepM_insert h2).2
+        iframe Hfl Hflushed
+    · unfold ownContents ownBlock
+      iexists [], .initial zeroBlock
+      rw [List.nil_append]
+      iframe Hb' Hw
+      ipureintro; rfl
+
+theorem isRecovery_isBufferMgr {lm bm : Loc} {γ : RecoveryNames} {dir logfile : GoString} :
+    isRecovery (GF := GF) lm bm γ dir logfile ⊢ isBufferMgr bm γ.buffer dir logfile := by
+  unfold isRecovery
+  iintro H
+  iNamed H
+  iexact HisBm
+
+theorem isRecovery_newBlock {lm bm : Loc} {γ : RecoveryNames} {dir logfile : GoString}
+    {blk : BlockId} :
+    ⊢ isRecovery (GF := GF) lm bm γ dir logfile -∗ ownBlock γ.buffer blk 1 [.initial zeroBlock] -∗
+      isFlushed γ.buffer blk [.initial zeroBlock] ={⊤}=∗ ownContents γ blk 1 none zeroBlock := by
+  unfold isRecovery
+  iintro #Hrec Hb #Hfl
+  iNamed Hrec
+  imod inv_acc_timeless (E := ⊤) (N := recN) (by simp) $$ Hinv with ⟨HI, HcloseI⟩
+  imod recoveryInv_newBlock $$ HI Hb Hfl with ⟨HI, Hc⟩
+  imod HcloseI $$ HI
+  imodintro
+  iexact Hc
 
 /-- The transaction `t` appends the record of a change `u`. -/
 theorem recoveryInv_logUpdate {γ : RecoveryNames} {t : w64} {old : GMap BlockId DiskBlock}

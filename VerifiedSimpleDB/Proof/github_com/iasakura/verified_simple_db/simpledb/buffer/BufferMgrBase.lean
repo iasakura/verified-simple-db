@@ -55,6 +55,8 @@ structure BufferNames where
   flushed : GName
   /-- The block of each buffer. The pins of the buffer divide its ownership. -/
   pins : GName
+  /-- The number of blocks of each file (`GMap GoString Nat`). -/
+  sizes : GName
 
 def bufN : Namespace := nroot .@ "simpledb.buffer"
 
@@ -107,17 +109,27 @@ def isBlock (γ : BufferNames) (blk : BlockId) : IProp GF :=
 instance (γ : BufferNames) (blk : BlockId) :
     Persistent (isBlock (GF := GF) γ blk) := by unfold isBlock; infer_instance
 
+/-- The file `f` has `n` blocks. `q = 1` is needed to add a block to it. -/
+def ownSize (γ : BufferNames) (f : GoString) (q : Qp) (n : Nat) : IProp GF :=
+  ghostMapElem γ.sizes f (.own q) n
+
+instance (γ : BufferNames) (f : GoString) (q : Qp) (n : Nat) :
+    Timeless (ownSize (GF := GF) γ f q n) := by unfold ownSize; infer_instance
+
 /-- What holds at every step of the program: what the disk holds of each block (`OnDisk`), which is
-a version of the block (`Written`), and the records needed by the versions that were written to disk
-are on disk. -/
+a version of the block (`Written`), the records needed by the versions that were written to disk
+are on disk, and the files have as many blocks as `γ.sizes` says. -/
 def bufferDiskInv (γ : BufferNames) (dir logfile : GoString) : IProp GF :=
-  iprop(∃ (d : DiskState) (flushed : List FlushedBlock) (blocks : GMap BlockId BlockHistory),
+  iprop(∃ (d : DiskState) (flushed : List FlushedBlock) (blocks : GMap BlockId BlockHistory)
+      (sizes : GMap GoString Nat),
     "Hfiles" ∷ diskFiles gooseDiskGS (Qp.half 1) d (dataFile dir logfile) ∗
     "%Hdisk" ∷ ⌜OnDisk dir logfile d flushed⌝ ∗
     "%Hwritten" ∷ ⌜Written flushed blocks⌝ ∗
     "#Hlogs" ∷ ([∗list] f ∈ flushed, [∗list] v ∈ f.2, isDurable γ.log v.log) ∗
     "Hflushed" ∷ monoListAuthOwn γ.flushed (Qp.half 1) flushed ∗
-    "Hblocks" ∷ ghostMapAuth γ.blocks (Qp.half 1) blocks)
+    "Hblocks" ∷ ghostMapAuth γ.blocks (Qp.half 1) blocks ∗
+    "%Hlengths" ∷ ⌜SizesOnDisk dir logfile d sizes⌝ ∗
+    "Hsizes" ∷ ghostMapAuth γ.sizes 1 sizes)
 
 instance (γ : BufferNames) (dir logfile : GoString) :
     Timeless (bufferDiskInv (GF := GF) γ dir logfile) := by
@@ -194,16 +206,20 @@ abbrev mutexLocker (mu : Loc) : GoInterfaceOk :=
 
 /-- `bm` is a buffer manager of the files of the directory `dir` but the log file `logfile`. -/
 def isBufferMgr (bm : Loc) (γ : BufferNames) (dir logfile : GoString) : IProp GF :=
-  iprop(∃ (mu cond : Loc) (bufs : List Loc) (maxWait : w64) (γm : internal.sync.LockNames),
+  iprop(∃ (mu cond : Loc) (bufs : List Loc) (maxWait : w64) (γm : internal.sync.LockNames)
+      (fm : Loc),
     "#mu" ∷ bm.[BufferMgr, go!"mu"] ↦□ mu ∗
     "#unpinned" ∷ bm.[BufferMgr, go!"unpinned"] ↦□ cond ∗
     "#maxWait" ∷ bm.[BufferMgr, go!"maxWait"] ↦□ maxWait ∗
+    "#fm" ∷ bm.[BufferMgr, go!"fm"] ↦□ fm ∗
+    "#HisFm" ∷ isFileMgr fm dir ∗
     "#Hcond" ∷ sync.isCond cond (mutexLocker mu) ∗
     "#Hpool" ∷ isBufferPool bm bufs ∗
     "#Hmus" ∷ ([∗list] b ∈ bufs, b.[Buffer, go!"mu"] ↦□ mu) ∗
     "#Hlock" ∷ isBufferLock γm mu bm γ dir logfile bufs ∗
     "#Hinv" ∷ inv bufN (bufferDiskInv γ dir logfile))
 
+set_option synthInstance.maxSize 256 in
 instance (bm : Loc) (γ : BufferNames) (dir logfile : GoString) :
     Persistent (isBufferMgr (GF := GF) bm γ dir logfile) := by
   unfold isBufferMgr; infer_instance
@@ -392,6 +408,38 @@ theorem ownBufferMgr_isFlushed {bm : Loc} {γ : BufferNames} {dir logfile : GoSt
   imodintro
   iexact Hlb
 
+/-- The file `f`, whose size is known, for one step. -/
+theorem ownSize_file {bm : Loc} {γ : BufferNames} {dir logfile f : GoString} {q : Qp} {n : Nat} :
+    ⊢ isBufferMgr (GF := GF) bm γ dir logfile -∗ ownSize γ f q n ={⊤, ∅}=∗
+      ∃ bs : DiskFile, ⌜bs.length = n⌝ ∗ filePath dir f d↦{½} bs ∗
+        (filePath dir f d↦{½} bs ={∅, ⊤}=∗ ownSize γ f q n) := by
+  unfold isBufferMgr
+  iintro H Hsize
+  icases H with ⟨%mu, %cond, %bufs, %maxWait, %γm, %fm, H⟩
+  iNamed H
+  imod inv_acc_timeless (E := ⊤) (N := bufN) (by simp) $$ Hinv with ⟨HI, HcloseI⟩
+  unfold bufferDiskInv ownSize
+  icases HI with ⟨%d, %flushed, %blocks, %sizes, HI⟩
+  iNamedSuffix HI "_i"
+  ihave %Hn := ghost_map_lookup $$ Hsizes_i Hsize
+  obtain ⟨hD, hn⟩ := Hlengths_i _ _ Hn
+  icases (diskFiles_take _ _ d _ _ hD).1 $$ Hfiles_i with ⟨Hfile, Hfiles_i⟩
+  iapply fupd_mask_intro Std.LawfulSet.empty_subset
+  iintro Hmask
+  iexists _
+  iframe Hfile
+  isplitr
+  · ipureintro; exact hn
+  iintro Hfile
+  imod Hmask
+  ihave Hfiles_i := (diskFiles_take _ _ d _ _ hD).2 $$ [$Hfile $Hfiles_i]
+  imod HcloseI $$ [Hfiles_i Hflushed_i Hblocks_i Hsizes_i]
+  · iexists d, _, _, _
+    iframe Hfiles_i Hflushed_i Hlogs_i Hblocks_i Hsizes_i
+    ipureintro; exact ⟨Hdisk_i, Hwritten_i, Hlengths_i⟩
+  imodintro
+  iexact Hsize
+
 /-- The block `blk` gets a new version. -/
 theorem bufferDiskInv_change {γ : BufferNames} {dir logfile : GoString}
     {blocks : GMap BlockId BlockHistory} {blk : BlockId} {h : BlockHistory} (v : BlockVersion) :
@@ -401,7 +449,7 @@ theorem bufferDiskInv_change {γ : BufferNames} {dir logfile : GoString}
       ghostMapAuth γ.blocks (Qp.half 1) (blocks.insert blk (h ++ [v])) ∗
       ownBlock γ blk 1 (h ++ [v]) := by
   unfold bufferDiskInv ownBlock
-  iintro ⟨%d, %flushed, %blocks', HI⟩ Hblocks Hblock
+  iintro ⟨%d, %flushed, %blocks', %sizes, HI⟩ Hblocks Hblock
   iNamedSuffix HI "_i"
   ihave %Heq := ghostMapAuth_agree $$ Hblocks Hblocks_i
   subst Heq
@@ -411,11 +459,11 @@ theorem bufferDiskInv_change {γ : BufferNames} {dir logfile : GoString}
   icases (ghostMapAuth_halves _ _).1 $$ Hblocks with ⟨Hblocks, Hblocks_i⟩
   imodintro
   iframe Hblock
-  isplitl [Hfiles_i Hflushed_i Hblocks_i]
-  · iexists d, flushed, _
-    iframe Hfiles_i Hlogs_i Hflushed_i Hblocks_i
+  isplitl [Hfiles_i Hflushed_i Hblocks_i Hsizes_i]
+  · iexists d, flushed, _, sizes
+    iframe Hfiles_i Hlogs_i Hflushed_i Hblocks_i Hsizes_i
     ipureintro
-    exact ⟨Hdisk_i, Hwritten_i.change Hlk v⟩
+    exact ⟨Hdisk_i, Hwritten_i.change Hlk v, Hlengths_i⟩
   · iexact Hblocks
 
 /-- A buffer without pins can change its block. -/
@@ -637,6 +685,43 @@ theorem ownBlocks_alloc (blks : List (BlockId × DiskBlock)) (h : (blks.map (·.
         exact ⟨.inr, fun h => h.resolve_left fun e' => e (e' ▸ rfl)⟩
     · iapply BigSepL.bigSepL_cons.2
       iframe Hm Hl
+
+/-- The ghost state for the sizes of the files `files`. -/
+theorem ownSizes_alloc (size : GoString → Nat) (files : List GoString) (h : files.Nodup) :
+    ⊢ |==> ∃ (γs : GName) (sizes : GMap GoString Nat),
+      (ghostMapAuth γs 1 sizes : IProp GF) ∗
+      ⌜∀ f n, sizes !! f = some n ↔ f ∈ files ∧ size f = n⌝ ∗
+      [∗list] f ∈ files, ghostMapElem γs f (.own 1) (size f) := by
+  induction files with
+  | nil =>
+    imod ghost_map_alloc (∅ : GMap GoString Nat) with ⟨%γs, H, -⟩
+    imodintro
+    iexists γs, ∅
+    iframe H
+    isplitr
+    · ipureintro; exact fun f n => by simp
+    · iapply BigSepL.bigSepL_nil.2
+      itrivial
+  | cons f l ih =>
+    rw [List.nodup_cons] at h
+    imod ih h.2 with ⟨%γs, %sizes, H, %Hs, Hl⟩
+    have hnone : sizes.lookup f = none := by
+      rw [Option.eq_none_iff_forall_ne_some]
+      exact fun n hn => h.1 ((Hs _ _).mp hn).1
+    imod ghost_map_insert f (size f) hnone $$ H with ⟨H, Hf⟩
+    imodintro
+    iexists γs, _
+    iframe H
+    isplitr
+    · ipureintro
+      intro f' n
+      rw [GMap.lookup_insert_eq_iff]
+      split
+      · rename_i e; subst e; simp
+      · rename_i e; rw [Hs, List.mem_cons]
+        exact and_congr_left fun _ => ⟨.inr, fun h => h.resolve_left fun e' => e e'.symm⟩
+    · iapply BigSepL.bigSepL_cons.2
+      iframe Hf Hl
 
 /-- A new buffer gets its element of the map from the buffers to their blocks. -/
 theorem ownPinned_insert {γ : BufferNames} {bufs : List Loc} {b : Loc} (h : b ∉ bufs) :

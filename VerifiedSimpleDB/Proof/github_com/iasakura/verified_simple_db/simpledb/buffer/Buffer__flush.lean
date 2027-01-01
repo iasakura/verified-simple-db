@@ -79,7 +79,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.flush.wp_p
     rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
     imod inv_acc_timeless (E := ⊤) (N := bufN) (by simp) $$ Hinv with ⟨HI, HcloseI⟩
     unfold bufferDiskInv
-    icases HI with ⟨%d, %flushed, %blocks, HI⟩
+    icases HI with ⟨%d, %flushed, %blocks, %sizes, HI⟩
     iNamedSuffix HI "_i"
     ihave %Heqf := monoListAuthOwn_agree $$ Hflushed Hflushed_i
     obtain ⟨-, rfl⟩ := Heqf
@@ -104,9 +104,9 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.flush.wp_p
       obtain ⟨_, hh', hp⟩ := Hwf.flushed _ _ hf
       rw [hh] at hh'
       exact Option.some.inj hh' ▸ hp
-    imod HcloseI $$ [Hfiles_i Hflushed_i Hblocks_i]
-    · iexists _, _, _
-      iframe Hfiles_i Hflushed_i Hblocks_i
+    imod HcloseI $$ [Hfiles_i Hflushed_i Hblocks_i Hsizes_i]
+    · iexists _, _, _, _
+      iframe Hfiles_i Hflushed_i Hblocks_i Hsizes_i
       isplitr
       · ipureintro; rw [hpage]; exact Hdisk_i.write hh0 hprefix
       isplitr
@@ -116,8 +116,10 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.flush.wp_p
         · exact Hwritten_i _ _ hf
         · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp hf)
           exact ⟨_, hh, List.prefix_rfl⟩
+      isplitl
       · iapply BigSepL.bigSepL_snoc.2
         iframe #
+      · ipureintro; rw [hpage]; exact Hlengths_i.write _ hb0
     imodintro
     iintro Hpage
     wp_auto

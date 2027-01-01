@@ -80,7 +80,7 @@ def Recoverable (start : Start) (writes : w64 → GMap BlockId DiskBlock) (recor
   ∀ (vs : BlockHistory) (v : BlockVersion) (rs : List LogRecord),
     vs ++ [v] <+: b.versions → b.flushed <+: vs ++ [v] →
     rs <+: records → (∀ v' ∈ vs ++ [v], v'.log <+: start.logWith rs) →
-    committedBlock start.blocks writes rs blk = some (recoverBlock rs blk v.contents)
+    committedBlock start.blocks writes rs blk = recoverBlock rs blk v.contents
 
 /-- The versions of the block are on disk only if the record `r` is. -/
 def LoggedBlock.Needs (b : LoggedBlock) (start : Start) (records : List LogRecord)
@@ -99,7 +99,7 @@ structure RecoveryState.Active (σ : RecoveryState) (start : Start) (t : w64)
   /-- No other transaction that has not ended has changed a block of `old`. Until the end of `t`, the
   committed contents of the block are the ones before its first change. -/
   before : ∀ blk c, old !! blk = some c → (∃ b, σ.blocks !! blk = some b ∧ b.writer = some t) ∧
-    committedBlock start.blocks σ.writes σ.records blk = some c ∧
+    committedBlock start.blocks σ.writes σ.records blk = c ∧
     ∃ u ∈ updates ++ pending.toList, u.blk = blk
   changed : ∀ u ∈ updates ++ pending.toList, (old !! u.blk).isSome
   written : ∀ u ∈ updates, ∃ b, σ.blocks !! u.blk = some b ∧ b.ChangedBy t ∧
@@ -120,6 +120,8 @@ structure RecoveryState.Wf (σ : RecoveryState) (start : Start) : Prop where
   active : ∀ t old us p, σ.txs !! t = some (.active old us p) → σ.Active start t old us p
   writer : ∀ blk b t, σ.blocks !! blk = some b → b.writer = some t →
     ∃ old us p, σ.txs !! t = some (.active old us p) ∧ (old !! blk).isSome
+  committed : ∀ t new blk, σ.txs !! t = some (.committed new) → (new !! blk).isSome →
+    (σ.blocks !! blk).isSome
 
 /-! ## Facts about a well-formed state -/
 
@@ -146,7 +148,7 @@ theorem Recoverable.append {start : Start} {writes : w64 → GMap BlockId DiskBl
     (h : Recoverable start writes records blk b)
     (hnew : ∀ vs v, vs ++ [v] <+: b.versions → b.flushed <+: vs ++ [v] →
       committedBlock start.blocks writes (records ++ [r]) blk =
-        some (recoverBlock (records ++ [r]) blk v.contents)) :
+        recoverBlock (records ++ [r]) blk v.contents) :
     Recoverable start writes (records ++ [r]) blk b := fun vs v rs h1 h2 h3 h4 => by
   rcases List.prefix_concat_iff.mp h3 with rfl | h3
   · exact hnew vs v h1 h2
@@ -156,7 +158,7 @@ theorem RecoveryState.Wf.current {σ : RecoveryState} {start : Start} (H : σ.Wf
     {blk : BlockId} {b : LoggedBlock} (hb : σ.blocks !! blk = some b) {vs : BlockHistory}
     {v : BlockVersion} (h1 : vs ++ [v] <+: b.versions) (h2 : b.flushed <+: vs ++ [v]) :
     committedBlock start.blocks σ.writes σ.records blk =
-      some (recoverBlock σ.records blk v.contents) :=
+      recoverBlock σ.records blk v.contents :=
   H.recoverable blk b hb vs v _ h1 h2 List.prefix_rfl fun _ hv' => H.log _ _ _ hb (h1.subset hv')
 
 theorem RecoveryState.Wf.inBlock {σ : RecoveryState} {start : Start} (H : σ.Wf start) :
@@ -247,7 +249,7 @@ theorem RecoveryState.Wf.undoAll {σ : RecoveryState} {start : Start} (H : σ.Wf
     (hv ▸ H.flushed _ _ hb)
   rw [(HA.before _ _ hc).2.1, recoverBlock_active (H.onlyBy ht (by simp [hc])) HA.not_finished,
     HA.updatesOf] at h1
-  simpa using (Option.some.inj h1).symm
+  simpa using h1.symm
 
 theorem RecoveryState.writes_insert_active {σ : RecoveryState} {t : w64}
     (h : (σ.txs !! t) = none ∨ ∃ old us p, σ.txs !! t = some (.active old us p))
@@ -306,6 +308,16 @@ theorem RecoveryState.Active.step {σ σ' : RecoveryState} {start : Start} {t : 
     rcases hrec with hrec | ⟨r, t', hrec, -, -⟩
     · rw [hrec]; exact h2
     · rw [hrec]; exact h2.append ((h.mem_update u).mpr (List.mem_append_left _ hu)) r
+
+/-- The blocks of the committed transactions, after a transaction got a state that is not `.committed` -/
+theorem RecoveryState.Wf.committed_insert {σ : RecoveryState} {start : Start} (H : σ.Wf start)
+    {t : w64} {s : TxState} (hs : ∀ new, s ≠ .committed new) (t' : w64) (new : GMap BlockId DiskBlock)
+    (blk : BlockId) (h : σ.txs.insert t s !! t' = some (.committed new)) (hn : (new !! blk).isSome) :
+    (σ.blocks !! blk).isSome := by
+  rw [GMap.lookup_insert_eq_iff] at h
+  split at h
+  · exact absurd (Option.some.inj h) (hs new)
+  · exact H.committed _ _ _ h hn
 
 /-- A transaction starts. -/
 theorem RecoveryState.Wf.begin {σ : RecoveryState} {start : Start} (H : σ.Wf start) {t : w64}
@@ -370,6 +382,7 @@ theorem RecoveryState.Wf.begin {σ : RecoveryState} {start : Start} (H : σ.Wf s
     intro blk b t' hb hwr
     obtain ⟨old, us, p, h1, h2⟩ := H.writer blk b t' hb hwr
     exact ⟨old, us, p, by rw [hins t' (by simp [h1])]; exact h1, h2⟩
+  case committed => exact H.committed_insert (fun _ h => by cases h)
 
 theorem undoAll_ne {us : List Update} {blk : BlockId} (h : ∀ u ∈ us, u.blk ≠ blk) (c : DiskBlock) :
     undoAll us blk c = c := by
@@ -398,7 +411,7 @@ theorem RecoveryState.Wf.committed_current {σ : RecoveryState} {start : Start} 
     (ht : σ.txs !! t = some (.active old us p)) {blk : BlockId} {b : LoggedBlock}
     (hb : σ.blocks !! blk = some b) (hw : b.writer = none) {vs : BlockHistory} {v : BlockVersion}
     (hv : b.versions = vs ++ [v]) :
-    committedBlock start.blocks σ.writes σ.records blk = some v.contents := by
+    committedBlock start.blocks σ.writes σ.records blk = v.contents := by
   have HA := H.active _ _ _ _ ht
   have hnot : ∀ t' old' us' p', σ.txs !! t' = some (.active old' us' p') → ¬ (old' !! blk).isSome := by
     intro t' old' us' p' ht' h
@@ -499,11 +512,11 @@ theorem RecoveryState.Wf.logUpdate {σ : RecoveryState} {start : Start} (H : σ.
       have hcurv := H.current hb (vs := vs) (v := v) (by rw [hv]; exact List.prefix_rfl)
         (hv ▸ H.flushed _ _ hb)
       unfold Update.InBlock at hu
-      refine congrArg some (recoverBlock_mix (c' := v.contents) H.inBlock hl' hvl ?_ ?_ ?_).symm
+      refine (recoverBlock_mix (c' := v.contents) H.inBlock hl' hvl ?_ ?_ ?_).symm
       · rw [updateBytes_length _ _ _ (by omega)]; exact hl'
       · rw [hold]
         exact mix_rangeAt (by omega) (by omega)
-      · exact Option.some.inj (hcur.symm.trans hcurv)
+      · exact hcur.symm.trans hcurv
     · rfl
   case flushed =>
     intro blk b' hb'
@@ -622,6 +635,8 @@ theorem RecoveryState.Wf.logUpdate {σ : RecoveryState} {start : Start} (H : σ.
       · rw [hw'] at hwr'; exact absurd (Option.some.inj hwr').symm e
       · obtain ⟨old', us', p', h1, h2⟩ := H.writer _ _ _ hb0 hwr'
         exact ⟨old', us', p', by rw [hins t' e]; exact h1, h2⟩
+  case committed =>
+    exact fun t' new blk h hn => hsome _ (H.committed_insert (fun _ h => by cases h) _ _ _ h hn)
 
 /-- The transaction `t` writes the bytes `xs` over the ones that the record of its change `u` keeps.
 The record is on disk before the new version is. -/
@@ -663,7 +678,7 @@ theorem RecoveryState.Wf.write {σ : RecoveryState} {start : Start} (H : σ.Wf s
       · obtain ⟨rfl, rfl⟩ := List.append_singleton_inj.mp h1
         have h0 := H.recoverable _ _ hb vs v rs (by rw [hv]; exact List.prefix_rfl)
           (hv ▸ H.flushed _ _ hb) h3 fun v'' h => h4 v'' (List.mem_append_left _ (hv ▸ h))
-        refine h0.trans (congrArg some ?_)
+        refine h0.trans ?_
         refine recoverBlock_covered (fun t u h => H.inBlock t u (h3.subset h)) (hneed rs h3 h4)
           (fun h => HA.not_finished (h.imp (h3.subset ·) (h3.subset ·))) hvl hwl fun p hp => ?_
         rw [hw]; show _ = (updateBytes _ _ _)[p]?
@@ -725,6 +740,13 @@ theorem RecoveryState.Wf.write {σ : RecoveryState} {start : Start} (H : σ.Wf s
     rcases hblk _ _ hb' with ⟨rfl, rfl⟩ | ⟨-, hb'⟩
     · exact H.writer _ _ _ hb hwr
     · exact H.writer _ _ _ hb' hwr
+  case committed =>
+    intro t' new blk h hn
+    show ((σ.blocks.insert u.blk _) !! blk).isSome
+    rw [GMap.lookup_insert_eq_iff]
+    split
+    · rfl
+    · exact H.committed _ _ _ h hn
 
 /-- The block has the change `u` of the transaction `t`, whose record was appended before. -/
 theorem RecoveryState.Wf.pending {σ : RecoveryState} {start : Start} (H : σ.Wf start) {t : w64}
@@ -783,6 +805,7 @@ theorem RecoveryState.Wf.pending {σ : RecoveryState} {start : Start} (H : σ.Wf
       rw [ht] at h1; injection h1 with h1; injection h1 with h1; subst h1
       exact ⟨_, _, _, GMap.lookup_insert _ _ _, h2⟩
     · exact ⟨old', us', p', (hins t' e).trans h1, h2⟩
+  case committed => exact H.committed_insert (fun _ h => by cases h)
 
 /-- The blocks after the end of a transaction that has changed the blocks of `old`. They were written
 to disk before. -/
@@ -829,7 +852,7 @@ theorem RecoveryState.Wf.finish {σ : RecoveryState} {start : Start} (H : σ.Wf 
       committedBlock start.blocks σ.writes σ.records blk := fun blk =>
     committedBlock_congr _ fun t' h => hw t' (by rintro rfl; exact HA.not_finished (.inl h))
   have hcom : ∀ blk, committedBlock start.blocks σ'.writes (σ.records ++ [r]) blk =
-      (new !! blk).or (committedBlock start.blocks σ.writes σ.records blk) := by
+      (new !! blk).getD (committedBlock start.blocks σ.writes σ.records blk) := by
     intro blk
     rw [committedBlock_append]
     rcases hr with ⟨rfl, -⟩ | ⟨rfl, -, rfl⟩
@@ -959,6 +982,29 @@ theorem RecoveryState.Wf.finish {σ : RecoveryState} {start : Start} (H : σ.Wf 
         rw [ht] at h1; injection h1 with h1; injection h1 with h1; subst h1
         rw [hc] at h2; cases h2
       exact ⟨old', us', p', (hins t' e).trans h1, h2⟩
+  case committed =>
+    intro t' new' blk h hn
+    have hsome : (σ.blocks !! blk).isSome := by
+      by_cases e : t' = t
+      · subst e
+        have e : new' = new := by
+          rw [hσ'] at h
+          rcases hr with ⟨-, rfl⟩ | ⟨-, rfl, -⟩
+          · simp only [GMap.lookup_insert, Option.some.injEq, TxState.committed.injEq] at h
+            exact h.symm
+          · simp only [GMap.lookup_insert, Option.some.injEq] at h; cases h
+        rw [e, hdom] at hn
+        obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hn
+        obtain ⟨⟨b, hb, -⟩, -⟩ := HA.before _ _ hc
+        rw [hb]; rfl
+      · rw [hσ'] at h
+        exact H.committed _ _ _ ((hins t' e).symm.trans h) hn
+    rw [hσ']
+    show (endBlocks old σ.blocks !! blk).isSome
+    rw [lookup_endBlocks]
+    split
+    · simpa using hsome
+    · exact hsome
 
 /-- After `Recover`, there are no records, and the blocks are on disk. -/
 theorem RecoveryState.Wf.init {start : Start} {blocks : GMap BlockId LoggedBlock}
@@ -974,7 +1020,7 @@ theorem RecoveryState.Wf.init {start : Start} {blocks : GMap BlockId LoggedBlock
     rw [hf] at h2
     have he := hv.symm.trans (h2.eq_of_length_le h1.length_le)
     obtain ⟨rfl, rfl⟩ := List.append_singleton_inj.mp he
-    exact hc
+    simp [committedBlock, recoverBlock, hc]
   case flushed => exact fun blk b hb => (h blk b hb).1 ▸ List.prefix_rfl
   case length => exact fun blk b v hb hv => ((h blk b hb).2.2.2 v hv).1
   case log =>
@@ -985,6 +1031,97 @@ theorem RecoveryState.Wf.init {start : Start} {blocks : GMap BlockId LoggedBlock
   case ended => exact fun rs1 t u rs2 hr => by simp at hr
   case active => exact fun t old us p ht => by simp at ht
   case writer => exact fun blk b t hb hw => by rw [(h blk b hb).2.1] at hw; cases hw
+  case committed => exact fun t new blk ht _ => by simp at ht
+
+/-- The blocks that the log has no changes of -/
+theorem recoverBlock_unchanged {rs : List LogRecord} {blk : BlockId}
+    (h : ∀ t u, .update t u ∈ rs → u.blk ≠ blk) (c : DiskBlock) : recoverBlock rs blk c = c := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih =>
+    have ih := ih fun t u hu => h t u (List.mem_cons_of_mem _ hu)
+    cases r <;> simp only [recoverBlock, ih]
+    rename_i t u
+    split
+    · rfl
+    · rw [Update.undo, ite_eq_right (h t u List.mem_cons_self)]
+
+/-- A new block, which holds zeros on disk -/
+theorem RecoveryState.Wf.newBlock {σ : RecoveryState} {start : Start} (H : σ.Wf start)
+    {blk : BlockId} (hnew : σ.blocks !! blk = none) (hstart : start.blocks !! blk = none) :
+    RecoveryState.Wf ⟨σ.records, σ.txs, σ.blocks.insert blk
+      ⟨[.initial zeroBlock], [.initial zeroBlock], none⟩⟩ start := by
+  have hblk : ∀ blk' b, (σ.blocks.insert blk ⟨[.initial zeroBlock], [.initial zeroBlock], none⟩) !!
+      blk' = some b → (blk' = blk ∧ b = ⟨[.initial zeroBlock], [.initial zeroBlock], none⟩) ∨
+        σ.blocks !! blk' = some b := by
+    intro blk' b h
+    rw [GMap.lookup_insert_eq_iff] at h
+    split at h
+    · rename_i e; exact .inl ⟨e.symm, (Option.some.inj h).symm⟩
+    · exact .inr h
+  have hold : ∀ blk', (σ.blocks !! blk').isSome →
+      (σ.blocks.insert blk ⟨[.initial zeroBlock], [.initial zeroBlock], none⟩) !! blk' =
+        σ.blocks !! blk' := fun blk' h => by
+    rw [GMap.lookup_insert_eq_iff, ite_eq_right fun e => by subst e; rw [hnew] at h; cases h]
+  constructor
+  case recoverable =>
+    intro blk' b hb
+    rcases hblk _ _ hb with ⟨rfl, rfl⟩ | hb
+    · intro vs v rs h1 h2 h3 _
+      have he : vs ++ [v] = [] ++ [.initial zeroBlock] := h1.eq_of_length_le h2.length_le
+      obtain ⟨-, rfl⟩ := List.append_singleton_inj.mp he
+      rw [recoverBlock_unchanged fun t u hu e => ?_, committedBlock_none fun t ht => ?_, hstart]
+      · rfl
+      · show σ.writes t !! blk' = none
+        cases hc : σ.writes t !! blk' with
+        | none => rfl
+        | some c =>
+          unfold RecoveryState.writes at hc
+          cases htx : σ.txs !! t with
+          | none => rw [htx] at hc; simp at hc
+          | some s =>
+            rw [htx] at hc
+            cases s with
+            | committed new =>
+              have := H.committed _ _ blk' htx (by rw [show new !! blk' = some c from hc]; rfl)
+              rw [hnew] at this; cases this
+            | active _ _ _ | rolledBack => simp [TxState.writes] at hc
+      · have := (H.update t u (h3.subset hu)).2
+        rw [e, hnew] at this; cases this
+    · exact H.recoverable _ _ hb
+  case flushed =>
+    intro blk' b hb
+    rcases hblk _ _ hb with ⟨rfl, rfl⟩ | hb
+    · exact List.prefix_rfl
+    · exact H.flushed _ _ hb
+  case length =>
+    intro blk' b v hb hv
+    rcases hblk _ _ hb with ⟨rfl, rfl⟩ | hb
+    · rw [List.mem_singleton.mp hv]; exact List.length_replicate
+    · exact H.length _ _ _ hb hv
+  case log =>
+    intro blk' b v hb hv
+    rcases hblk _ _ hb with ⟨rfl, rfl⟩ | hb
+    · rw [List.mem_singleton.mp hv]; exact List.nil_prefix
+    · exact H.log _ _ _ hb hv
+  case known => exact H.known
+  case update =>
+    exact fun t u hu => ⟨(H.update t u hu).1, by rw [hold _ (H.update t u hu).2]; exact (H.update t u hu).2⟩
+  case ended => exact H.ended
+  case active =>
+    intro t old us p ht
+    have HA := H.active _ _ _ _ ht
+    refine HA.step (.inl rfl) (fun blk' h => hold _ ?_) fun _ _ => rfl
+    obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp h
+    obtain ⟨⟨b, hb, -⟩, -⟩ := HA.before _ _ hc
+    rw [hb]; rfl
+  case writer =>
+    intro blk' b t hb hw
+    rcases hblk _ _ hb with ⟨rfl, rfl⟩ | hb
+    · cases hw
+    · exact H.writer _ _ _ hb hw
+  case committed =>
+    exact fun t new blk' h hn => by rw [hold _ (H.committed _ _ _ h hn)]; exact H.committed _ _ _ h hn
 
 end
 

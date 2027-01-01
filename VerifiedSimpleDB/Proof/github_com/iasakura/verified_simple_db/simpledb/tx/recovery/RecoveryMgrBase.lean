@@ -94,12 +94,12 @@ structure RecoveryNames where
 def recN : Namespace := nroot .@ "simpledb.recovery"
 
 /-- The next `Recover` can read the log: it ends with a checkpoint record, when `Recover` returns, and
-each record that was appended since is one that fits in a block. The blocks are still the ones that
-`Recover` has left. -/
+each record that was appended since is one that fits in a block. The blocks that `Recover` has left are
+still there. -/
 structure RecoveryState.Readable [GooseExts] (σ : RecoveryState) (start : Start) : Prop where
   checkpoint : ∃ pre, start.log = pre ++ [LogRecord.checkpoint.encode]
   fits : ∀ r ∈ σ.records, r.Fits
-  blocks : ∀ blk, (σ.blocks !! blk).isSome = (start.blocks !! blk).isSome
+  blocks : ∀ blk, (start.blocks !! blk).isSome → (σ.blocks !! blk).isSome
 
 section defs
 variable [GooseExts] [GooseSemantics] [GooseInterp] [HasExt diskExt]

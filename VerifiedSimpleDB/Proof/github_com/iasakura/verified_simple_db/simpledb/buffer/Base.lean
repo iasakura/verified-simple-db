@@ -118,6 +118,10 @@ def OnDisk (dir logfile : GoString) (d : DiskState) (flushed : List FlushedBlock
     ∃ vs v, (blk, vs ++ [v]) ∈ flushed ∧ blockOnDisk dir d blk = some v.contents ∧
       ∀ h', (blk, h') ∈ flushed → h' <+: vs ++ [v]
 
+/-- The files of `sizes` are files of the buffer manager, with these numbers of blocks. -/
+def SizesOnDisk (dir logfile : GoString) (d : DiskState) (sizes : GMap GoString Nat) : Prop :=
+  ∀ f n, sizes !! f = some n → dataFile dir logfile (filePath dir f) ∧ (d (filePath dir f)).length = n
+
 theorem Written.change {flushed : List FlushedBlock} {blocks : GMap BlockId BlockHistory}
     (H : Written flushed blocks) {blk : BlockId} {h : BlockHistory} (hh : blocks !! blk = some h)
     (v : BlockVersion) : Written flushed (blocks.insert blk (h ++ [v])) := fun blk' h' hf => by
@@ -509,6 +513,142 @@ theorem OnDisk.write {dir logfile : GoString} {d : DiskState} {flushed : List Fl
         e (Prod.mk.inj (List.mem_singleton.mp hf')).1.symm
     obtain ⟨hD', vs', v', hf', hb', hl'⟩ := H _ _ (old hf)
     exact ⟨hD', vs', v', List.mem_append_left _ hf', (ite_eq_right e).trans hb', fun _ h => hl' _ (old h)⟩
+
+theorem SizesOnDisk.write {dir logfile : GoString} {d : DiskState} {sizes : GMap GoString Nat}
+    (H : SizesOnDisk dir logfile d sizes) {blk : BlockId} {b0 : DiskBlock} (b : DiskBlock)
+    (h : blockOnDisk dir d blk = some b0) :
+    SizesOnDisk dir logfile (setFile d (filePath dir blk.Filename')
+      (writeBlock (d (filePath dir blk.Filename')) (uint.nat blk.Number') b)) sizes := by
+  have hlt := (List.getElem?_eq_some_iff.mp h).1
+  intro f n hf
+  refine ⟨(H _ _ hf).1, ?_⟩
+  rw [← (H _ _ hf).2, writeBlock_eq_set b hlt]
+  unfold setFile
+  split
+  · rename_i e; rw [← e, List.length_set]
+  · rfl
+
+/-- The disk after the file `f` got the block `b` at its end. -/
+theorem blockOnDisk_append {dir : GoString} {d : DiskState} {blk : BlockId} (b : DiskBlock)
+    (h : uint.nat blk.Number' = (d (filePath dir blk.Filename')).length) (blk' : BlockId) :
+    blockOnDisk dir (setFile d (filePath dir blk.Filename') (d (filePath dir blk.Filename') ++ [b]))
+      blk' = if blk = blk' then some b else blockOnDisk dir d blk' := by
+  unfold blockOnDisk setFile
+  by_cases e : blk = blk'
+  · subst e; simp [h]
+  · rw [ite_eq_right e]
+    by_cases ef : filePath dir blk.Filename' = filePath dir blk'.Filename'
+    · rw [ite_eq_left ef, ← ef, List.getElem?_append]
+      split
+      · rfl
+      · rename_i hge
+        have : uint.nat blk.Number' ≠ uint.nat blk'.Number' := fun en =>
+          e (blockId_ext (filePath_inj ef) en)
+        have hl : [b].length = 1 := rfl
+        rw [List.getElem?_eq_none (by omega), List.getElem?_eq_none (by omega)]
+    · rw [ite_eq_right ef]
+
+/-- A new block is not one of those that were written. -/
+theorem OnDisk.fresh {dir logfile : GoString} {d : DiskState} {flushed : List FlushedBlock}
+    (H : OnDisk dir logfile d flushed) {blk : BlockId}
+    (h : uint.nat blk.Number' = (d (filePath dir blk.Filename')).length) {h' : BlockHistory} :
+    (blk, h') ∉ flushed := fun hf => by
+  obtain ⟨-, vs, v, -, hb, -⟩ := H _ _ hf
+  have := (List.getElem?_eq_some_iff.mp hb).1
+  omega
+
+theorem OnDisk.append {dir logfile : GoString} {d : DiskState} {flushed : List FlushedBlock}
+    (H : OnDisk dir logfile d flushed) {blk : BlockId} (b : DiskBlock)
+    (hD : dataFile dir logfile (filePath dir blk.Filename'))
+    (h : uint.nat blk.Number' = (d (filePath dir blk.Filename')).length) :
+    OnDisk dir logfile
+      (setFile d (filePath dir blk.Filename') (d (filePath dir blk.Filename') ++ [b]))
+      (flushed ++ [(blk, [.initial b])]) := by
+  intro blk' h' hf
+  rw [blockOnDisk_append b h]
+  by_cases e : blk = blk'
+  · subst e
+    refine ⟨hD, [], .initial b, by simp, ite_eq_left rfl, fun h'' hf' => ?_⟩
+    rcases List.mem_append.mp hf' with hf' | hf'
+    · exact absurd hf' (H.fresh h)
+    · obtain ⟨-, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp hf'); exact List.prefix_rfl
+  · have old : ∀ {h''}, (blk', h'') ∈ flushed ++ [(blk, [.initial b])] → (blk', h'') ∈ flushed :=
+      fun hf' => (List.mem_append.mp hf').resolve_right fun hf' =>
+        e (Prod.mk.inj (List.mem_singleton.mp hf')).1.symm
+    obtain ⟨hD', vs', v', hf', hb', hl'⟩ := H _ _ (old hf)
+    exact ⟨hD', vs', v', List.mem_append_left _ hf', (ite_eq_right e).trans hb', fun _ h => hl' _ (old h)⟩
+
+theorem SizesOnDisk.append {dir logfile : GoString} {d : DiskState} {sizes : GMap GoString Nat}
+    (H : SizesOnDisk dir logfile d sizes) {f : GoString} (b : DiskBlock)
+    (hD : dataFile dir logfile (filePath dir f)) :
+    SizesOnDisk dir logfile (setFile d (filePath dir f) (d (filePath dir f) ++ [b]))
+      (sizes.insert f ((d (filePath dir f)).length + 1)) := by
+  intro f' n hf
+  rw [GMap.lookup_insert_eq_iff] at hf
+  unfold setFile
+  split at hf
+  · rename_i e; subst e
+    obtain rfl := Option.some.inj hf
+    exact ⟨hD, by simp⟩
+  · rename_i e
+    rw [ite_eq_right fun e' => e (filePath_inj e')]
+    exact H _ _ hf
+
+/-- The state after the new block `blk`, which holds `b`, was written to disk. -/
+def BufferMgrState.append (σ : BufferMgrState) (blk : BlockId) (b : DiskBlock) : BufferMgrState :=
+  { σ with
+    blocks := σ.blocks.insert blk [.initial b]
+    flushed := σ.flushed ++ [(blk, [.initial b])] }
+
+theorem BufferMgrState.Wf.append {σ : BufferMgrState} (H : σ.Wf) {blk : BlockId} {b : DiskBlock}
+    (hb : b.length = diskBlockSize) (hnew : σ.blocks !! blk = none) : (σ.append blk b).Wf := by
+  have hblocks : ∀ blk' h, σ.blocks !! blk' = some h → (σ.append blk b).blocks !! blk' = some h :=
+    fun blk' h hh => by
+      unfold BufferMgrState.append
+      rw [GMap.lookup_insert_eq_iff, ite_eq_right fun e => by subst e; rw [hnew] at hh; cases hh]
+      exact hh
+  have hcases : ∀ blk' h, (σ.append blk b).blocks !! blk' = some h →
+      (blk' = blk ∧ h = [.initial b]) ∨ σ.blocks !! blk' = some h := fun blk' h hh => by
+    unfold BufferMgrState.append at hh
+    rw [GMap.lookup_insert_eq_iff] at hh
+    split at hh
+    · rename_i e; exact .inl ⟨e.symm, (Option.some.inj hh).symm⟩
+    · exact .inr hh
+  have hfl : ∀ x ∈ σ.flushed, x ∈ (σ.append blk b).flushed := fun _ h => List.mem_append_left _ h
+  have hself : (blk, [BlockVersion.initial b]) ∈ (σ.append blk b).flushed :=
+    List.mem_append_right _ (List.mem_singleton.mpr rfl)
+  constructor
+  case holds =>
+    intro i s blk' hi hs
+    obtain ⟨h, hh, Hs⟩ := H.holds _ _ _ hi hs
+    exact ⟨h, hblocks _ _ hh, Hs.mono hfl⟩
+  case unassigned => exact H.unassigned
+  case unique => exact H.unique
+  case current =>
+    intro blk' h hh
+    rcases hcases _ _ hh with ⟨rfl, rfl⟩ | hh
+    · exact .inl hself
+    · exact (H.current _ _ hh).imp (hfl _) id
+  case flushed =>
+    intro blk' h hf
+    rcases List.mem_append.mp hf with hf | hf
+    · obtain ⟨h', hh, hp⟩ := H.flushed _ _ hf
+      exact ⟨h', hblocks _ _ hh, hp⟩
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp hf)
+      exact ⟨_, GMap.lookup_insert _ _ _, List.prefix_rfl⟩
+  case written =>
+    intro blk' h hh
+    rcases hcases _ _ hh with ⟨rfl, rfl⟩ | hh
+    · exact ⟨_, hself⟩
+    · exact (H.written _ _ hh).imp fun _ => hfl _
+  case length =>
+    intro blk' h v hh hv
+    rcases hcases _ _ hh with ⟨rfl, rfl⟩ | hh
+    · rw [List.mem_singleton.mp hv]; exact hb
+    · exact H.length _ _ _ hh hv
+  case page_length => exact H.page_length
+  case pins => exact H.pins
+  case lsn => exact H.lsn
 
 /-- The number of buffers without pins, after the buffer at `i` changed. -/
 theorem available_set {σ : BufferMgrState} {i : Nat} {s : BufferState} (s' : BufferState)

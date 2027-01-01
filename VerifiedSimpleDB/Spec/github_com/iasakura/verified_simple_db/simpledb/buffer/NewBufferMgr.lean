@@ -30,17 +30,21 @@ local notation "pkg" => pkg_id.github_com.iasakura.verified_simple_db.simpledb.b
 
 /-- `NewBufferMgr(fm, lm, numbuffs)`: a buffer manager of the files of `dir` but the log file. It takes
 the part of these files that `fm` leaves to its callers. `d` are the files. The caller says which
-of their blocks it will use: `blks`, with what the disk holds of them. -/
+of their blocks it will use: `blks`, with what the disk holds of them, and the sizes of which files:
+`files`. -/
 abbrev github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.spec : Prop :=
   ∀ (fm lm : Loc) (γl : LogNames) (dir logfile : GoString) (numbuffs : w64) (d : DiskState)
     (blks : List (BlockId × DiskBlock)), (blks.map (·.1)).Nodup →
     (∀ m ∈ blks, dataFile dir logfile (file.filePath dir m.1.Filename') ∧
       blockOnDisk dir d m.1 = some m.2 ∧ m.2.length = diskBlockSize) →
+    ∀ files : List GoString, files.Nodup →
+    (∀ f ∈ files, dataFile dir logfile (file.filePath dir f)) →
     {{ isPkgInit (PROP := IProp GF) pkg ∗ isFileMgr fm dir ∗ isLogMgr lm γl dir logfile ∗
         diskFiles gooseDiskGS (Qp.half 1) d (dataFile dir logfile) }}
       (App (App (App (Val (@! NewBufferMgr)) (Val #fm)) (Val #lm)) (Val #numbuffs))
     {{ (bm : Loc) (γ : BufferNames), RET #bm; isBufferMgr bm γ dir logfile ∗ ⌜γ.log = γl⌝ ∗
-        [∗list] m ∈ blks, ownBlock γ m.1 1 [.initial m.2] ∗ isFlushed γ m.1 [.initial m.2] }}
+        ([∗list] m ∈ blks, ownBlock γ m.1 1 [.initial m.2] ∗ isFlushed γ m.1 [.initial m.2]) ∗
+        [∗list] f ∈ files, ownSize γ f 1 (d (file.filePath dir f)).length }}
 
 end spec
 

@@ -67,7 +67,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.assignToBl
   rw [show (⊤ \ ∅ : CoPset) = ⊤ from Std.LawfulSet.diff_empty]
   imod inv_acc_timeless (E := ⊤) (N := bufN) (by simp) $$ Hinv with ⟨HI, HcloseI⟩
   unfold bufferDiskInv
-  icases HI with ⟨%d, %flushed, %blocks, HI⟩
+  icases HI with ⟨%d, %flushed, %blocks, %sizes, HI⟩
   iNamedSuffix HI "_i"
   ihave %Heqf := monoListAuthOwn_agree $$ Hflushed Hflushed_i
   obtain ⟨-, rfl⟩ := Heqf
@@ -86,10 +86,10 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.Buffer.assignToBl
   iintro Hfile
   imod Hmask
   ihave Hfiles_i := (diskFiles_take _ _ d _ _ hD).2 $$ [$Hfile $Hfiles_i]
-  imod HcloseI $$ [Hfiles_i Hflushed_i Hblocks_i]
-  · iexists d, _, _
-    iframe Hfiles_i Hflushed_i Hlogs_i Hblocks_i
-    ipureintro; exact ⟨Hdisk_i, Hwritten_i⟩
+  imod HcloseI $$ [Hfiles_i Hflushed_i Hblocks_i Hsizes_i]
+  · iexists d, _, _, _
+    iframe Hfiles_i Hflushed_i Hlogs_i Hblocks_i Hsizes_i
+    ipureintro; exact ⟨Hdisk_i, Hwritten_i, Hlengths_i⟩
   imodintro
   iintro ⟨Hpage, -⟩
   rw [hpins1, unpinnedFrac_zero]

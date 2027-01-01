@@ -351,7 +351,7 @@ noncomputable def Buffer.flush.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- NewBufferMgr returns a buffer manager with numbuffs buffers.
 
-    go: buffermgr.go:31:6 -/
+    go: buffermgr.go:32:6 -/
 noncomputable def NewBufferMgr.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "fm"
   (Lam "lm"
@@ -372,7 +372,8 @@ noncomputable def NewBufferMgr.impl [GooseExts] [GoGlobalContext] : val :=
   (Let "$v2" (App (Val (GoInstruction (GoLoad (go.GoType.SliceType (go.GoType.PointerType Buffer.ty))))) (Var "bufferpool"))
   (Let "$v3" (App (Val (GoInstruction (GoLoad go.uint64))) (Var "numbuffs"))
   (Let "$v4" (Val maxWait)
-  (App (Val (GoInstruction (CompositeLiteral BufferMgr.ty))) (LiteralValue [(KeyedElement (some (KeyField go!"mu")) (ElementExpression (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) (Var "$v0"))), (KeyedElement (some (KeyField go!"unpinned")) (ElementExpression (go.GoType.PointerType _root_.Perennial.sync.Cond.ty) (Var "$v1"))), (KeyedElement (some (KeyField go!"bufferpool")) (ElementExpression (go.GoType.SliceType (go.GoType.PointerType Buffer.ty)) (Var "$v2"))), (KeyedElement (some (KeyField go!"numAvailable")) (ElementExpression go.uint64 (Var "$v3"))), (KeyedElement (some (KeyField go!"maxWait")) (ElementExpression _root_.Perennial.time.Duration.ty (Var "$v4")))]))))))))
+  (Let "$v5" (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.ty)))) (Var "fm"))
+  (App (Val (GoInstruction (CompositeLiteral BufferMgr.ty))) (LiteralValue [(KeyedElement (some (KeyField go!"mu")) (ElementExpression (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) (Var "$v0"))), (KeyedElement (some (KeyField go!"unpinned")) (ElementExpression (go.GoType.PointerType _root_.Perennial.sync.Cond.ty) (Var "$v1"))), (KeyedElement (some (KeyField go!"bufferpool")) (ElementExpression (go.GoType.SliceType (go.GoType.PointerType Buffer.ty)) (Var "$v2"))), (KeyedElement (some (KeyField go!"numAvailable")) (ElementExpression go.uint64 (Var "$v3"))), (KeyedElement (some (KeyField go!"maxWait")) (ElementExpression _root_.Perennial.time.Duration.ty (Var "$v4"))), (KeyedElement (some (KeyField go!"fm")) (ElementExpression (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.ty) (Var "$v5")))])))))))))
   (App (App (Val exceptionSeq) (Lam BAnon
   (App (Val doReturn)
   (Val #()))))
@@ -401,9 +402,43 @@ noncomputable def NewBufferMgr.impl [GooseExts] [GoGlobalContext] : val :=
   (App (Val (GoInstruction (GoStore (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (Pair (Var "mu") (Var "$r0")))))))))))
   (App (Val (GoInstruction (GoLoad (go.GoType.PointerType BufferMgr.ty)))) (Var "$res0")))))))
 
+/-- Append adds a block of zeros at the end of the file filename, and returns it.
+
+    The book's Transaction calls the Append of the file manager. Here the buffer
+    manager does, while it holds mu: mu protects the versions of all blocks (in the
+    proof), and the new block gets its first one.
+
+    go: buffermgr.go:53:22 -/
+noncomputable def BufferMgr.Append.impl [GooseExts] [GoGlobalContext] : val :=
+  (LamV "bm"
+  (Lam "filename"
+  (Let "$res0" (App (Val (GoInstruction (GoAlloc _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (App (Val (GoInstruction (GoZeroVal _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (Val #())))
+  (Seq (App (Val exceptionDo)
+  (Let "bm" (App (Val (GoInstruction (GoAlloc (go.GoType.PointerType BufferMgr.ty)))) (Var "bm"))
+  (Let "filename" (App (Val (GoInstruction (GoAlloc go.string))) (Var "filename"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (Let "$a0" (App (Val (GoInstruction (GoLoad go.string))) (Var "filename"))
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.ty) go!"Append"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.ty)))) (App (Val (GoInstruction (StructFieldRef BufferMgr.ty go!"fm"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType BufferMgr.ty)))) (Var "bm"))))) (Var "$a0")))
+  (Let "blk" (App (Val (GoInstruction (GoAlloc _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (App (Val (GoInstruction (GoZeroVal _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (Val #())))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (Let "$r0" (App (Val (GoInstruction (GoLoad _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (Var "blk"))
+  (App (App (Val exceptionSeq) (Lam BAnon
+  (App (Val doReturn)
+  (Val #()))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (Pair (Var "$res0") (Var "$r0"))))))))
+  (App (Val doExecute)
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Unlock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef BufferMgr.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType BufferMgr.ty)))) (Var "bm"))))) (Val #()))))))
+  (App (Val doExecute)
+  (App (Val (GoInstruction (GoStore _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (Pair (Var "blk") (Var "$r0")))))))))
+  (App (Val doExecute)
+  (App (App (Val (GoInstruction (MethodResolve (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty) go!"Lock"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)))) (App (Val (GoInstruction (StructFieldRef BufferMgr.ty go!"mu"))) (App (Val (GoInstruction (GoLoad (go.GoType.PointerType BufferMgr.ty)))) (Var "bm"))))) (Val #())))))))
+  (App (Val (GoInstruction (GoLoad _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty))) (Var "$res0"))))))
+
 /-- Available returns the number of buffers that are not pinned.
 
-    go: buffermgr.go:47:22 -/
+    go: buffermgr.go:61:22 -/
 noncomputable def BufferMgr.Available.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam BAnon
@@ -431,7 +466,7 @@ noncomputable def BufferMgr.Available.impl [GooseExts] [GoGlobalContext] : val :
 
 /-- FlushAll writes the pages that the transaction txnum changed last to disk.
 
-    go: buffermgr.go:55:22 -/
+    go: buffermgr.go:69:22 -/
 noncomputable def BufferMgr.FlushAll.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam "txnum"
@@ -464,7 +499,7 @@ noncomputable def BufferMgr.FlushAll.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- Unpin takes back one Pin of the buffer b.
 
-    go: buffermgr.go:66:22 -/
+    go: buffermgr.go:80:22 -/
 noncomputable def BufferMgr.Unpin.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam "b"
@@ -501,7 +536,7 @@ noncomputable def BufferMgr.Unpin.impl [GooseExts] [GoGlobalContext] : val :=
     waiting threads when the time is over. The timer takes mu, so that it cannot
     fire between the test of the loop and the wait.
 
-    go: buffermgr.go:84:22 -/
+    go: buffermgr.go:98:22 -/
 noncomputable def BufferMgr.Pin.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam "blk"
@@ -579,7 +614,7 @@ noncomputable def BufferMgr.Pin.impl [GooseExts] [GoGlobalContext] : val :=
     blk, it assigns one that is not pinned. If there is none, it returns nil. mu
     is held.
 
-    go: buffermgr.go:107:22 -/
+    go: buffermgr.go:121:22 -/
 noncomputable def BufferMgr.tryToPin.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam "blk"
@@ -645,7 +680,7 @@ noncomputable def BufferMgr.tryToPin.impl [GooseExts] [GoGlobalContext] : val :=
 
 /-- findExistingBuffer returns the buffer assigned to blk, or nil. mu is held.
 
-    go: buffermgr.go:129:22 -/
+    go: buffermgr.go:143:22 -/
 noncomputable def BufferMgr.findExistingBuffer.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam "blk"
@@ -685,7 +720,7 @@ noncomputable def BufferMgr.findExistingBuffer.impl [GooseExts] [GoGlobalContext
 /-- chooseUnpinnedBuffer returns the first buffer that is not pinned, or nil. mu
     is held.
 
-    go: buffermgr.go:140:22 -/
+    go: buffermgr.go:154:22 -/
 noncomputable def BufferMgr.chooseUnpinnedBuffer.impl [GooseExts] [GoGlobalContext] : val :=
   (LamV "bm"
   (Lam BAnon
@@ -848,16 +883,18 @@ structure BufferMgr [GooseExts] where
   bufferpool' : GoSlice
   numAvailable' : w64
   maxWait' : _root_.Perennial.time.Duration
+  fm' : Loc
 
 noncomputable instance BufferMgr.zero_val [GooseExts] : ZeroVal BufferMgr :=
-  ⟨BufferMgr.mk zeroValDef zeroValDef zeroValDef zeroValDef zeroValDef⟩
+  ⟨BufferMgr.mk zeroValDef zeroValDef zeroValDef zeroValDef zeroValDef zeroValDef⟩
 
 @[reducible] noncomputable def BufferMgr.fieldsUnsealed [GooseExts] [GoGlobalContext] : List go.field_decl :=
   [(go.field_decl.FieldDecl go!"mu" (go.GoType.PointerType _root_.Perennial.sync.Mutex.ty)),
 (go.field_decl.FieldDecl go!"unpinned" (go.GoType.PointerType _root_.Perennial.sync.Cond.ty)),
 (go.field_decl.FieldDecl go!"bufferpool" (go.GoType.SliceType (go.GoType.PointerType Buffer.ty))),
 (go.field_decl.FieldDecl go!"numAvailable" go.uint64),
-(go.field_decl.FieldDecl go!"maxWait" _root_.Perennial.time.Duration.ty)]
+(go.field_decl.FieldDecl go!"maxWait" _root_.Perennial.time.Duration.ty),
+(go.field_decl.FieldDecl go!"fm" (go.GoType.PointerType _root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.FileMgr.ty))]
 
 @[irreducible] noncomputable def BufferMgr.fields [GooseExts] [GoGlobalContext] : List go.field_decl :=
   BufferMgr.fieldsUnsealed
@@ -882,8 +919,11 @@ class BufferMgr.TypeAssumptions [GooseExts] [GoGlobalContext] [GoLocalContext] [
   set_numAvailable : ∀ (x : BufferMgr) (y : w64), go.IsGoStepPureDetTagged under (StructFieldSet BufferMgr.underlying go!"numAvailable") (PairV #x #y) (Val #(({ x with numAvailable' := y } : BufferMgr)))
   get_maxWait : ∀ (x : BufferMgr), go.IsGoStepPureDetTagged under (StructFieldGet BufferMgr.underlying go!"maxWait") #x (Val #(x.maxWait'))
   set_maxWait : ∀ (x : BufferMgr) (y : _root_.Perennial.time.Duration), go.IsGoStepPureDetTagged under (StructFieldSet BufferMgr.underlying go!"maxWait") (PairV #x #y) (Val #(({ x with maxWait' := y } : BufferMgr)))
+  get_fm : ∀ (x : BufferMgr), go.IsGoStepPureDetTagged under (StructFieldGet BufferMgr.underlying go!"fm") #x (Val #(x.fm'))
+  set_fm : ∀ (x : BufferMgr) (y : Loc), go.IsGoStepPureDetTagged under (StructFieldSet BufferMgr.underlying go!"fm") (PairV #x #y) (Val #(({ x with fm' := y } : BufferMgr)))
   method_set : go.MethodSetIs BufferMgr.ty []
-  ptr_method_set : go.MethodSetIs (go.GoType.PointerType BufferMgr.ty) [(go!"Available", (some (go.signature.Signature [] false [go.uint64]))), (go!"FlushAll", (some (go.signature.Signature [go.uint64] false []))), (go!"Pin", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false [(go.GoType.PointerType Buffer.ty), go.bool]))), (go!"Unpin", (some (go.signature.Signature [(go.GoType.PointerType Buffer.ty)] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.chooseUnpinnedBuffer", (some (go.signature.Signature [] false [(go.GoType.PointerType Buffer.ty)]))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.findExistingBuffer", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false [(go.GoType.PointerType Buffer.ty)]))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.tryToPin", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false [(go.GoType.PointerType Buffer.ty)])))]
+  ptr_method_set : go.MethodSetIs (go.GoType.PointerType BufferMgr.ty) [(go!"Append", (some (go.signature.Signature [go.string] false [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty]))), (go!"Available", (some (go.signature.Signature [] false [go.uint64]))), (go!"FlushAll", (some (go.signature.Signature [go.uint64] false []))), (go!"Pin", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false [(go.GoType.PointerType Buffer.ty), go.bool]))), (go!"Unpin", (some (go.signature.Signature [(go.GoType.PointerType Buffer.ty)] false []))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.chooseUnpinnedBuffer", (some (go.signature.Signature [] false [(go.GoType.PointerType Buffer.ty)]))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.findExistingBuffer", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false [(go.GoType.PointerType Buffer.ty)]))), (go!"github.com/iasakura/verified-simple-db/simpledb/buffer.tryToPin", (some (go.signature.Signature [_root_.Perennial.github_com.iasakura.verified_simple_db.simpledb.file.BlockId.ty] false [(go.GoType.PointerType Buffer.ty)])))]
+  ptr_Append_unfold : MethodUnfold (go.GoType.PointerType BufferMgr.ty) go!"Append" BufferMgr.Append.impl
   ptr_Available_unfold : MethodUnfold (go.GoType.PointerType BufferMgr.ty) go!"Available" BufferMgr.Available.impl
   ptr_FlushAll_unfold : MethodUnfold (go.GoType.PointerType BufferMgr.ty) go!"FlushAll" BufferMgr.FlushAll.impl
   ptr_Pin_unfold : MethodUnfold (go.GoType.PointerType BufferMgr.ty) go!"Pin" BufferMgr.Pin.impl
@@ -904,8 +944,11 @@ attribute [instance] BufferMgr.TypeAssumptions.type_repr
   BufferMgr.TypeAssumptions.set_numAvailable
   BufferMgr.TypeAssumptions.get_maxWait
   BufferMgr.TypeAssumptions.set_maxWait
+  BufferMgr.TypeAssumptions.get_fm
+  BufferMgr.TypeAssumptions.set_fm
   BufferMgr.TypeAssumptions.method_set
   BufferMgr.TypeAssumptions.ptr_method_set
+  BufferMgr.TypeAssumptions.ptr_Append_unfold
   BufferMgr.TypeAssumptions.ptr_Available_unfold
   BufferMgr.TypeAssumptions.ptr_FlushAll_unfold
   BufferMgr.TypeAssumptions.ptr_Pin_unfold

@@ -38,7 +38,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.FlushAl
     github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.FlushAll.spec (GF := GF) (hG := hG) := fun bm γ dir logfile t q mods Hmods => by
   wp_start as ⟨#Hbm, Hblks⟩
   unfold isBufferMgr
-  icases Hbm with ⟨%mu, %cond, %bufs, %maxWait, %γm, Hbm⟩
+  icases Hbm with ⟨%mu, %cond, %bufs, %maxWait, %γm, %fm, Hbm⟩
   iNamed Hbm
   unfold isBufferPool
   icases Hpool with ⟨%pool, Hpool⟩

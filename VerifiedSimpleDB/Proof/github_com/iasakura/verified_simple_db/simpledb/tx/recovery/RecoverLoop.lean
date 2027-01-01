@@ -288,7 +288,7 @@ theorem recoveryInv_init {γ : BufferNames} {log : List Record} {recs fins : Lis
     · obtain ⟨h1, h2⟩ := H.versions _ _ hh v' hv'
       exact ⟨h1, h2.trans (by rw [hstart]; exact List.prefix_append _ _)⟩
   have hread : RecoveryState.Readable ⟨[], ∅, blocks⟩ start :=
-    ⟨⟨log, by rw [hstart]⟩, fun _ h => absurd h List.not_mem_nil, fun blk => by rw [hstart, hblocks]; simp⟩
+    ⟨⟨log, by rw [hstart]⟩, fun _ h => absurd h List.not_mem_nil, fun blk h => by rw [hstart] at h; rw [hblocks]; simpa using h⟩
   have hholds : Holds hs (GMap.fmap lastContents hs) := by
     refine ⟨fun blk => by simp, fun blk h c hh hc => ?_⟩
     obtain ⟨vs, v, rfl⟩ := hhs _ _ hh

@@ -38,7 +38,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Unpin.w
     github_com.iasakura.verified_simple_db.simpledb.buffer.BufferMgr.Unpin.spec (GF := GF) (hG := hG) := fun bm γ dir logfile b blk => by
   wp_start as ⟨#Hbm, Hpin⟩
   unfold isBufferMgr
-  icases Hbm with ⟨%mu, %cond, %bufs, %maxWait, %γm, Hbm⟩
+  icases Hbm with ⟨%mu, %cond, %bufs, %maxWait, %γm, %fm, Hbm⟩
   iNamed Hbm
   unfold ownPin
   icases Hpin with ⟨%_, %_, %_, %_, %_, %_, -, -, Hpin⟩

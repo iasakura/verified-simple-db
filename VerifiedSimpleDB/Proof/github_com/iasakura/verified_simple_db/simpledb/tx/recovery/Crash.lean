@@ -42,12 +42,15 @@ structure AtCrash (dir logfile : GoString) (bs : DiskFile) (d : DiskState) (star
   /-- `NewBufferMgr` takes the blocks. -/
   blocks : ∀ blk c, disk !! blk = some c →
     dataFile dir logfile (filePath dir blk.Filename') ∧ blockOnDisk dir d blk = some c
-  dom : ∀ blk, (disk !! blk).isSome = (start.blocks !! blk).isSome
+  /-- The blocks that `Recover` has left, and those that a committed transaction has changed, are
+  there. -/
+  dom : ∀ blk, (start.blocks !! blk).isSome ∨ (∃ t, .commit t ∈ rs ∧ (writes t !! blk).isSome) →
+    (disk !! blk).isSome
   /-- `Recover` takes both. -/
   crashed : Crashed (start.logWith rs) rs disk
   /-- `Recover` gives every block the contents that the committed transactions have left. -/
   recovered : ∀ blk c, disk !! blk = some c →
-    committedBlock start.blocks writes rs blk = some (recoverBlock rs blk c)
+    committedBlock start.blocks writes rs blk = recoverBlock rs blk c
 
 /-- The contents on disk of the blocks of `blocks` -/
 def diskBlocks (dir : GoString) (d : DiskState) (blocks : GMap BlockId LoggedBlock) :
@@ -83,7 +86,7 @@ theorem RecoveryState.Wf.atCrash {σ : RecoveryState} {start : Start} (H : σ.Wf
   have key : ∀ blk b, σ.blocks !! blk = some b →
       dataFile dir logfile (filePath dir blk.Filename') ∧ ∃ v ∈ b.versions,
         blockOnDisk dir d blk = some v.contents ∧
-        committedBlock start.blocks σ.writes rs blk = some (recoverBlock rs blk v.contents) := by
+        committedBlock start.blocks σ.writes rs blk = recoverBlock rs blk v.contents := by
     intro blk b hb
     obtain ⟨hD, vs, v, hf, hc, hall⟩ := hdisk _ _ (hflushed _ _ hb)
     have hp := hwritten _ _ _ hf hb
@@ -102,10 +105,20 @@ theorem RecoveryState.Wf.atCrash {σ : RecoveryState} {start : Start} (H : σ.Wf
     cases hb : σ.blocks !! blk with
     | none => rfl
     | some b => obtain ⟨-, v, -, hc, -⟩ := key _ _ hb; simp [hc]
-  refine ⟨hlog, ?_, fun blk => (hdom blk).trans (Hr.blocks blk), ⟨?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨hlog, ?_, fun blk h => (hdom blk).trans ?_, ⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro blk c hc
     obtain ⟨b, hb, hc⟩ := hlook _ _ hc
     exact ⟨(key _ _ hb).1, hc⟩
+  · rcases h with h | ⟨t, -, h⟩
+    · exact Hr.blocks _ h
+    · unfold RecoveryState.writes at h
+      cases htx : σ.txs !! t with
+      | none => rw [htx] at h; simp at h
+      | some s =>
+        rw [htx] at h
+        cases s with
+        | committed new => exact H.committed _ _ _ htx h
+        | active _ _ _ | rolledBack => simp [TxState.writes] at h
   · obtain ⟨pre, hpre⟩ := Hr.checkpoint
     exact ⟨start.log, rfl, .inr ⟨pre, hpre⟩⟩
   · intro r hr
@@ -169,7 +182,7 @@ theorem recovery_crash {lm bm : Loc} {γ : RecoveryNames} {dir logfile : GoStrin
   icases HL with ⟨%fb, %cb, %full, %cur, HL⟩
   iNamed HL
   irename Hdurable => HdurableL
-  icases HB with ⟨%d, %flushed, %blocks, HB⟩
+  icases HB with ⟨%d, %flushed, %blocks, %sizes, HB⟩
   iNamed HB
   irename Hflushed => HflushedB
   irename Hblocks => HblocksB

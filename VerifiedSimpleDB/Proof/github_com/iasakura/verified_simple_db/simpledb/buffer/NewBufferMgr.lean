@@ -33,7 +33,7 @@ variable [package_sem : github_com.iasakura.verified_simple_db.simpledb.buffer.A
 theorem github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.wp_proof
     (wp_newBuffer : github_com.iasakura.verified_simple_db.simpledb.buffer.newBuffer.spec (GF := GF) (hG := hG))
     (wp_NewCond : sync.NewCond.spec (GF := GF) (hG := hG)) :
-    github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.spec (GF := GF) (hG := hG) := fun fm lm γl dir logfile numbuffs d blks Hnodup Hblks => by
+    github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.spec (GF := GF) (hG := hG) := fun fm lm γl dir logfile numbuffs d blks Hnodup Hblks files Hfnodup Hdata => by
   wp_start as ⟨#HisFm, #HisLm, Hfiles⟩
   iapply wp_fupd
   wp_auto
@@ -45,29 +45,37 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.wp_p
   imod mono_list_own_alloc (blks.map fun m => ((m.1, [.initial m.2]) : FlushedBlock))
     with ⟨%γflushed, Hflushed, #Hflushed_lb⟩
   imod ghost_map_alloc (∅ : GMap Loc (Option BlockId)) with ⟨%γpins, Hpinned, -⟩
+  imod ownSizes_alloc (fun f => (d (filePath dir f)).length) files Hfnodup
+    with ⟨%γsizes, %sizes, Hsizes_i, %Hsizes, Hsizes⟩
   imod monoListLbOwn_nil (A := Record) γl.durable with #Hnil
   icases (monoList_halves _ _).1 $$ Hflushed with ⟨Hflushed, Hflushed_i⟩
   ihave #Hnil' : isDurable γl [] $$ []
   · unfold isDurable; iexact Hnil
-  obtain ⟨γ, hγ⟩ : ∃ γ : BufferNames, γ = ⟨γl, γblocks, γflushed, γpins⟩ := ⟨_, rfl⟩
+  obtain ⟨γ, hγ⟩ : ∃ γ : BufferNames, γ = ⟨γl, γblocks, γflushed, γpins, γsizes⟩ := ⟨_, rfl⟩
   icases (ghostMapAuth_halves _ _).1 $$ Hblocks with ⟨Hblocks, Hblocks_i⟩
-  imod inv_alloc bufN ⊤ (bufferDiskInv γ dir logfile) $$ [Hfiles Hflushed_i Hblocks_i] with #Hinv
+  imod inv_alloc bufN ⊤ (bufferDiskInv γ dir logfile) $$ [Hfiles Hflushed_i Hblocks_i Hsizes_i] with #Hinv
   · inext
     unfold bufferDiskInv
-    iexists d, _, blocks
+    iexists d, _, blocks, sizes
     subst hγ
-    iframe Hfiles Hflushed_i Hblocks_i
+    iframe Hfiles Hflushed_i Hblocks_i Hsizes_i
     isplitr
     · ipureintro; exact .initial Hblks
     isplitr
     · ipureintro; exact (BufferMgrState.Wf.initial [] (fun m hm => (Hblks m hm).2.2) Hb).flushed
-    · iapply noLogs_initial (γ := ⟨γl, γblocks, γflushed, γpins⟩) blks $$ Hnil'
+    isplitl
+    · iapply noLogs_initial (γ := ⟨γl, γblocks, γflushed, γpins, γsizes⟩) blks $$ Hnil'
+    · ipureintro
+      intro f n hf
+      obtain ⟨hm, rfl⟩ := (Hsizes _ _).mp hf
+      exact ⟨Hdata _ hm, rfl⟩
   ihave Hpinned : ownPinned γ [] $$ [Hpinned]
   · unfold ownPinned
     iexists ∅
     subst hγ
     iframe Hpinned
     ipureintro; exact fun _ _ h => absurd h (by simp)
+  clear Hsizes Hdata Hfnodup
   imodintro
   ihave #HisLm' : isLogMgr lm γ.log dir logfile $$ []
   · subst hγ; iexact HisLm
@@ -118,7 +126,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.wp_p
     wp_apply wp_slice_append (V := Loc) (t := go.GoType.PointerType Buffer.ty) sl bufs _ [b]
       (DFrac.own 1) $$ [$Hsl $Hcap $Htmp] as %sl' ⟨Hsl, Hcap, -⟩
     wp_for_post
-    iframe HΦ «$res0» Hmutex Hblocks Hown Hflushed
+    iframe HΦ «$res0» Hmutex Hblocks Hown Hflushed Hsizes
     iexists _, sl', bufs ++ [b]
     iframe numbuffs lm fm bufferpool i Hsl Hcap Hpinned
     isplitr
@@ -148,7 +156,7 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.wp_p
     imod ownSlice_persist $$ Hsl with #Hsl
     ihave #Hisflushed : ([∗list] m ∈ blks, isFlushed γ m.1 [.initial m.2]) $$ []
     · subst hγ
-      iapply isFlushed_initial (γ := ⟨γl, γblocks, γflushed, γpins⟩) blks $$ Hflushed_lb
+      iapply isFlushed_initial (γ := ⟨γl, γblocks, γflushed, γpins, γsizes⟩) blks $$ Hflushed_lb
     imod sync.init_Mutex iprop(∃ σ : BufferMgrState, ⌜σ.Wf⌝ ∗
         ownBufferMgr «$r0_ptr» γ dir logfile bufs σ) ⊤ m
       $$ Hmutex [numAvailable Hblocks Hflushed Hbufs Hpinned] with ⟨%γm, #Hlock⟩
@@ -172,22 +180,27 @@ theorem github_com.iasakura.verified_simple_db.simpledb.buffer.NewBufferMgr.wp_p
     ipersist unpinned
     ipersist bufferpool
     ipersist maxWait
+    ipersist fm
     imodintro
     iapply HΦ $$ %«$r0_ptr» %γ
     isplitr
     · unfold isBufferMgr isBufferPool isBufferLock
-      iexists m, cond, bufs, _, γm
+      iexists m, cond, bufs, _, γm, fm
       iframe #
       iexists sl
       iframe #
       ipureintro; exact Hnull
     isplitr
     · ipureintro; rw [hγ]
+    isplitl [Hown]
     · iapply BigSepL.bigSepL_sep_eqv.2
       iframe Hisflushed
       unfold ownBlock
       subst hγ
       iexact Hown
+    · unfold ownSize
+      subst hγ
+      iexact Hsizes
 
 end proof
 

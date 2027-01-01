@@ -108,7 +108,6 @@ structure RecoveryState.Active (σ : RecoveryState) (start : Start) (t : w64)
 structure RecoveryState.Wf (σ : RecoveryState) (start : Start) : Prop where
   recoverable : ∀ blk b, σ.blocks !! blk = some b →
     Recoverable start σ.writes σ.records blk b
-  nonempty : ∀ blk b, σ.blocks !! blk = some b → b.versions ≠ []
   flushed : ∀ blk b, σ.blocks !! blk = some b → b.flushed <+: b.versions
   length : ∀ blk b v, σ.blocks !! blk = some b → v ∈ b.versions → v.contents.length = diskBlockSize
   log : ∀ blk b v, σ.blocks !! blk = some b → v ∈ b.versions → v.log <+: start.logWith σ.records
@@ -327,7 +326,6 @@ theorem RecoveryState.Wf.begin {σ : RecoveryState} {start : Start} (H : σ.Wf s
     refine (H.recoverable blk b hb).append fun vs v h1 h2 => ?_
     rw [hcom, recoverBlock_start]
     exact H.current hb h1 h2
-  case nonempty => exact H.nonempty
   case flushed => exact H.flushed
   case length => exact H.length
   case log =>
@@ -507,10 +505,6 @@ theorem RecoveryState.Wf.logUpdate {σ : RecoveryState} {start : Start} (H : σ.
         exact mix_rangeAt (by omega) (by omega)
       · exact Option.some.inj (hcur.symm.trans hcurv)
     · rfl
-  case nonempty =>
-    intro blk b' hb'
-    obtain ⟨b0, hb0, hver, -⟩ := hblk _ _ hb'
-    exact hver ▸ H.nonempty _ _ hb0
   case flushed =>
     intro blk b' hb'
     obtain ⟨b0, hb0, hver, hfl, -⟩ := hblk _ _ hb'
@@ -676,11 +670,6 @@ theorem RecoveryState.Wf.write {σ : RecoveryState} {start : Start} (H : σ.Wf s
         rw [updateBytes_getElem? (by omega), ite_eq_right (by rw [hxs]; exact hp)]
       · exact H.recoverable _ _ hb vs' v' rs h1 h2 h3 h4
     · exact H.recoverable _ _ hb'
-  case nonempty =>
-    intro blk b' hb'
-    rcases hblk _ _ hb' with ⟨rfl, rfl⟩ | ⟨-, hb'⟩
-    · simp
-    · exact H.nonempty _ _ hb'
   case flushed =>
     intro blk b' hb'
     rcases hblk _ _ hb' with ⟨rfl, rfl⟩ | ⟨-, hb'⟩
@@ -754,7 +743,6 @@ theorem RecoveryState.Wf.pending {σ : RecoveryState} {start : Start} (H : σ.Wf
   case recoverable =>
     intro blk b hb
     exact (H.recoverable blk b hb).congr fun t' _ => congrFun hwr t'
-  case nonempty => exact H.nonempty
   case flushed => exact H.flushed
   case length => exact H.length
   case log => exact H.log
@@ -887,12 +875,6 @@ theorem RecoveryState.Wf.finish {σ : RecoveryState} {start : Start} (H : σ.Wf 
       · intro u hu e
         have := HA.changed u ((HA.mem_update u).mp hu)
         rw [e, hc] at this; cases this
-  case nonempty =>
-    intro blk b' hb'
-    rw [hσ'] at hb'
-    rcases hblk _ _ hb' with ⟨c, b, -, hb, rfl⟩ | ⟨-, hb⟩
-    · have := H.nonempty _ _ hb; exact this
-    · exact H.nonempty _ _ hb
   case flushed =>
     intro blk b' hb'
     rw [hσ'] at hb'
@@ -993,10 +975,6 @@ theorem RecoveryState.Wf.init {start : Start} {blocks : GMap BlockId LoggedBlock
     have he := hv.symm.trans (h2.eq_of_length_le h1.length_le)
     obtain ⟨rfl, rfl⟩ := List.append_singleton_inj.mp he
     exact hc
-  case nonempty =>
-    intro blk b hb
-    obtain ⟨-, -, ⟨vs, v, hv, -⟩, -⟩ := h blk b hb
-    rw [hv]; simp
   case flushed => exact fun blk b hb => (h blk b hb).1 ▸ List.prefix_rfl
   case length => exact fun blk b v hb hv => ((h blk b hb).2.2.2 v hv).1
   case log =>

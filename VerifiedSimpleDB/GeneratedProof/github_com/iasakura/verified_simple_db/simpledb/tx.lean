@@ -2,6 +2,13 @@
 module
 
 public import Perennial.Proof.ProofPrelude
+public import Perennial.GeneratedProof.github_com.goose_lang.std.std_core
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.buffer
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.file
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.log
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.tx.concurrency
+public import VerifiedSimpleDB.GeneratedProof.github_com.iasakura.verified_simple_db.simpledb.tx.recovery
+public import Perennial.GeneratedProof.sync
 public import Perennial.Golang.Theory
 public import VerifiedSimpleDB.Code.github_com.iasakura.verified_simple_db.simpledb.tx
 
@@ -15,6 +22,313 @@ namespace Perennial
 open Iris Iris.BI
 noncomputable section
 namespace github_com.iasakura.verified_simple_db.simpledb.tx
+
+namespace bufferList
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.Assumptions]
+
+noncomputable instance bufferList_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.bufferList where
+  typedPointstoDef l v dq := iprop(
+    "bm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"bm" l) v.bm' dq ∗
+    "buffers" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"buffers" l) v.buffers' dq ∗
+    "pins" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"pins" l) v.pins' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance bufferList_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.bufferList github_com.iasakura.verified_simple_db.simpledb.tx.bufferList.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance bufferList_access_load_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"bm" l) v.bm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"bm" l) v.bm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance bufferList_access_store_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (bm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"bm" l) v.bm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"bm" l) bm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with bm' := bm' } : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance bufferList_access_load_buffers (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"buffers" l) v.buffers' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"buffers" l) v.buffers' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance bufferList_access_store_buffers (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (buffers' : GoMap) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"buffers" l) v.buffers' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"buffers" l) buffers' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with buffers' := buffers' } : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance bufferList_access_load_pins (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"pins" l) v.pins' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"pins" l) v.pins' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance bufferList_access_store_pins (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (pins' : GoMap) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"pins" l) v.pins' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.bufferList go!"pins" l) pins' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with pins' := pins' } : github_com.iasakura.verified_simple_db.simpledb.tx.bufferList) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end bufferList
+
+namespace Transaction
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.Assumptions]
+
+noncomputable instance Transaction_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.Transaction where
+  typedPointstoDef l v dq := iprop(
+    "fm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"fm" l) v.fm' dq ∗
+    "bm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"bm" l) v.bm' dq ∗
+    "recoveryMgr" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"recoveryMgr" l) v.recoveryMgr' dq ∗
+    "concurMgr" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"concurMgr" l) v.concurMgr' dq ∗
+    "buffers" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"buffers" l) v.buffers' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance Transaction_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.Transaction github_com.iasakura.verified_simple_db.simpledb.tx.Transaction.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance Transaction_access_load_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"fm" l) v.fm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"fm" l) v.fm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_store_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (fm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"fm" l) v.fm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"fm" l) fm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with fm' := fm' } : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_load_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"bm" l) v.bm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"bm" l) v.bm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_store_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (bm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"bm" l) v.bm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"bm" l) bm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with bm' := bm' } : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_load_recoveryMgr (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"recoveryMgr" l) v.recoveryMgr' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"recoveryMgr" l) v.recoveryMgr' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_store_recoveryMgr (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (recoveryMgr' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"recoveryMgr" l) v.recoveryMgr' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"recoveryMgr" l) recoveryMgr' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with recoveryMgr' := recoveryMgr' } : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_load_concurMgr (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"concurMgr" l) v.concurMgr' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"concurMgr" l) v.concurMgr' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_store_concurMgr (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (concurMgr' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"concurMgr" l) v.concurMgr' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"concurMgr" l) concurMgr' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with concurMgr' := concurMgr' } : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_load_buffers (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"buffers" l) v.buffers' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"buffers" l) v.buffers' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance Transaction_access_store_buffers (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (buffers' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"buffers" l) v.buffers' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.Transaction go!"buffers" l) buffers' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with buffers' := buffers' } : github_com.iasakura.verified_simple_db.simpledb.tx.Transaction) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end Transaction
+
+namespace TransactionMgr
+section def_
+
+variable [GooseExts] [GooseSemantics] [GooseInterp] [go_gctx : GoGlobalContext]
+variable {hlc : HasLC} {GF : BundledGFunctors} [hG : HeapGS hlc GF]
+variable [sem : go.Semantics]
+variable [package_sem' : github_com.iasakura.verified_simple_db.simpledb.tx.Assumptions]
+
+noncomputable instance TransactionMgr_typed_pointsto :
+    TypedPointsto (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr where
+  typedPointstoDef l v dq := iprop(
+    "fm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"fm" l) v.fm' dq ∗
+    "lm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lm" l) v.lm' dq ∗
+    "bm" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"bm" l) v.bm' dq ∗
+    "locktbl" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"locktbl" l) v.locktbl' dq ∗
+    "mu" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"mu" l) v.mu' dq ∗
+    "lastTxnum" ∷ typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lastTxnum" l) v.lastTxnum' dq ∗
+    "_" ∷ True)
+  typedPointstoDef_dfractional := by solve_typed_pointsto_dfractional
+  typedPointstoDef_timeless := by solve_typed_pointsto_timeless
+  typedPointsto_agree := by solve_typed_pointsto_agree
+
+noncomputable instance TransactionMgr_into_val_typed :
+    IntoValTypedUnderlying (GF := GF) github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr.underlying := by
+  solve_into_val_typed_struct
+
+noncomputable instance TransactionMgr_access_load_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"fm" l) v.fm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"fm" l) v.fm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_store_fm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (fm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"fm" l) v.fm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"fm" l) fm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with fm' := fm' } : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_load_lm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lm" l) v.lm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lm" l) v.lm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_store_lm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (lm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lm" l) v.lm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lm" l) lm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lm' := lm' } : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_load_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"bm" l) v.bm' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"bm" l) v.bm' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_store_bm (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (bm' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"bm" l) v.bm' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"bm" l) bm' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with bm' := bm' } : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_load_locktbl (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"locktbl" l) v.locktbl' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"locktbl" l) v.locktbl' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_store_locktbl (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (locktbl' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"locktbl" l) v.locktbl' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"locktbl" l) locktbl' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with locktbl' := locktbl' } : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_load_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"mu" l) v.mu' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"mu" l) v.mu' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_store_mu (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (mu' : Loc) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"mu" l) v.mu' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"mu" l) mu' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with mu' := mu' } : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_load_lastTxnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (dq : DFrac) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lastTxnum" l) v.lastTxnum' dq)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lastTxnum" l) v.lastTxnum' dq)
+      (typedPointsto l v dq) (typedPointsto l v dq) :=
+ by
+  solve_pointsto_access_struct
+
+noncomputable instance TransactionMgr_access_store_lastTxnum (l : Loc) (v : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (lastTxnum' : w64) :
+    AccessStrict (PROP := IProp GF)
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lastTxnum" l) v.lastTxnum' (DFrac.own 1))
+      (typedPointsto (structFieldRef github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr go!"lastTxnum" l) lastTxnum' (DFrac.own 1))
+      (typedPointsto l v (DFrac.own 1)) (typedPointsto l ({ v with lastTxnum' := lastTxnum' } : github_com.iasakura.verified_simple_db.simpledb.tx.TransactionMgr) (DFrac.own 1)) :=
+ by
+  solve_pointsto_access_struct
+
+end def_
+end TransactionMgr
 
 end github_com.iasakura.verified_simple_db.simpledb.tx
 end
